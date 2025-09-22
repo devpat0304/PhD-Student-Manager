@@ -9,9 +9,7 @@ Read documentation on using Shadcn UI components. Based on documentation, seems 
 
 Nextjs also has documentation: https://nextjs.org/docs/app/getting-started/installation
 
-========
-NOTE: if you run npm install when cloning, you will NOT need to install next, tailwind, or shadcn. The command will take care of everything.
-========
+# NOTE: if you run npm install when cloning, you will NOT need to install next, tailwind, or shadcn. The command will take care of everything.
 
 First, run the development server:
 
