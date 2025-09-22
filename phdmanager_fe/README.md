@@ -5,6 +5,14 @@ Prerequisites: nodejs install: https://nodejs.org/en/download
 
 Clone the repo from GitHub. Default branch is "develop".Change directory to "phdmanager_fe". Run "npm install" or "npm i". If implementing new features, please make a new branch called "feature/featurename", then do a pull request into develop. This is subject to change.
 
+Read documentation on using Shadcn UI components. Based on documentation, seems that you need to run an npm command to install individual components: https://ui.shadcn.com/docs/installation/next
+
+Nextjs also has documentation: https://nextjs.org/docs/app/getting-started/installation
+
+========
+NOTE: if you run npm install when cloning, you will NOT need to install next, tailwind, or shadcn. The command will take care of everything.
+========
+
 First, run the development server:
 
 ```bash
