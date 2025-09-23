@@ -55,4 +55,6 @@ You can run it in **two ways**:
 
 - **Next.js Documentation**: https://nextjs.org/docs/app/getting-started/installation  
 
-- **Fonts**: This project uses `next/font` to load [Geist](https://vercel.com/font) for optimized performance.  
+- **Fonts**: This project uses `next/font` to load [Geist](https://vercel.com/font) for optimized performance.
+
+- **File Extensions**: Use the .jsx extension for files that contain UI-related or React code. For all other files, use the .js extension.
