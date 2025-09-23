@@ -1,45 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Frontend (phdmanager_fe)
 
-## Getting Started
-Prerequisites: nodejs install: https://nodejs.org/en/download
+This folder contains the Next.js frontend for **PhDStudentManager**.  
 
-Clone the repo from GitHub. Default branch is "develop".Change directory to "phdmanager_fe". Run "npm install" or "npm i". If implementing new features, please make a new branch called "feature/featurename", then do a pull request into develop. This is subject to change.
+You can run it in **two ways**:  
+- Docker (Recommended for team consistency)  
+-  Local Node.js setup (faster reloads, optional)  
 
-Read documentation on using Shadcn UI components. Based on documentation, seems that you need to run an npm command to install individual components: https://ui.shadcn.com/docs/installation/next
+---
 
-Nextjs also has documentation: https://nextjs.org/docs/app/getting-started/installation
+##  Option 1: Docker (Recommended)
 
-# NOTE: if you run npm install when cloning, you will NOT need to install next, tailwind, or shadcn. The command will take care of everything.
+### Prerequisites
+- Install Docker Desktop
 
-First, run the development server:
+### Steps
+1. From the project root, run:  
+    docker compose up --build  
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+2. Open http://localhost:3000 in your browser.  
+3. Code changes in `phdmanager_fe/` will auto-reload inside the container.  
+4. Stop the container with:  
+    CTRL+C  
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+5. On future runs, you can skip `--build` unless dependencies change:  
+    docker compose up  
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+##  Option 2: Local Node.js Setup
 
-## Learn More
+### Prerequisites
+- Install Node.js (v22 recommended): https://nodejs.org/en/download
 
-To learn more about Next.js, take a look at the following resources:
+### Steps
+1. Navigate into the frontend folder:  
+    cd phdmanager_fe  
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. Install dependencies:  
+    npm install  
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. Start the development server:  
+    npm run dev  
 
-## Deploy on Vercel
+4. Open http://localhost:3000 in your browser.  
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+##  Additional Notes
+
+- **Shadcn UI**: To add new components, run:  
+    npx shadcn-ui add <component>  
+
+  Docs: https://ui.shadcn.com/docs/installation/next  
+
+- **Next.js Documentation**: https://nextjs.org/docs/app/getting-started/installation  
+
+- **Fonts**: This project uses `next/font` to load [Geist](https://vercel.com/font) for optimized performance.  
