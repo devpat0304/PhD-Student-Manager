@@ -4,11 +4,11 @@ This folder contains the Next.js frontend for **PhDStudentManager**.
 
 You can run it in **two ways**:  
 - Docker (Recommended for team consistency)  
--  Local Node.js setup (faster reloads, optional)  
+- Local Node.js setup (faster reloads, optional)  
 
 ---
 
-##  Option 1: Docker (Recommended)
+## Option 1: Docker (Recommended)
 
 ### Prerequisites
 - Install Docker Desktop
@@ -27,7 +27,7 @@ You can run it in **two ways**:
 
 ---
 
-##  Option 2: Local Node.js Setup
+## Option 2: Local Node.js Setup
 
 ### Prerequisites
 - Install Node.js (v22 recommended): https://nodejs.org/en/download
@@ -46,7 +46,7 @@ You can run it in **two ways**:
 
 ---
 
-##  Additional Notes
+## Additional Notes
 
 - **Shadcn UI**: To add new components, run:  
     npx shadcn-ui add <component>  
