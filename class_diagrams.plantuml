@@ -1,0 +1,68 @@
+@startuml
+title
+    PhD Student Manager
+end title
+'list of classes
+class Student
+class Supervisor
+class Equipment
+class Lab
+
+'class relations
+Student "many" *-- "1" Supervisor : reports to
+Student "many" *-- "1" Lab : belongs to
+Supervisor "1" *-- "1" Lab : belongs to
+Student "1" *-- "many" Report : authors
+'class methods
+class Student{
+    ID : int
+    Name : String
+    Email : String
+    Supervisor : supervisorID
+    year : int
+    assigned_equipment : int[]
+    request_server()
+    seminar_signup()
+    request_equipment(equipment)
+    return_equipment(equipment)
+    view_assigned()
+    submit_report(title,supervisor,file_string)
+    login()
+}
+
+class Supervisor{
+    ID : int
+    Name : String
+    Email : String
+    LabID : int
+    login()
+    addStudent()
+    getStudents()
+    removeStudent()
+    approveRequest()
+    approveReport()
+    generateLabReport()
+}
+
+class Lab{
+    reports : String[]
+    supervisor : int
+    students : int[]
+    server
+
+}
+
+class Equipment{
+    ID : int
+}
+
+class Report{
+    id : int
+    author : ID_student
+    title : String
+    reviewer : ID_supervisor
+    submission_date : DateTime
+    status: String
+    lab_id : int
+}
+@enduml
