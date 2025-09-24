@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -123,7 +124,6 @@ export function SignupForm({ className, ...props }) {
                   <SelectContent>
                     <SelectItem value="student">Student</SelectItem>
                     <SelectItem value="supervisor">Supervisor</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -139,9 +139,9 @@ export function SignupForm({ className, ...props }) {
             </div>
             <div className="mt-4 text-center text-sm">
               Already have an account?{" "}
-              <a href="#" className="underline underline-offset-4">
+              <Link href="/login" className="underline underline-offset-4">
                 Log in
-              </a>
+              </Link>
             </div>
           </form>
         </CardContent>
