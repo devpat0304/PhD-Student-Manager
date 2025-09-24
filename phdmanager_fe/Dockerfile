@@ -1,17 +1,20 @@
+# Use Node.js 22 on Alpine for smaller images
 FROM node:22-alpine
 
 # Set working directory
 WORKDIR /app
 
-# Install dependencies 
-COPY package*.json ./
-RUN npm install
+# Copy dependency files first (better caching)
+COPY package.json package-lock.json ./
 
-# Copy all project files
+# Install dependencies
+RUN npm ci
+
+# Copy the rest of the project
 COPY . .
 
-# Expose Next.js default dev port
+# Expose Next.js default port
 EXPOSE 3000
 
-# Default command: run in dev mode
+# Default command for dev mode
 CMD ["npm", "run", "dev"]

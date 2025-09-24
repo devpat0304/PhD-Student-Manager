@@ -4,7 +4,9 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      - ./phdmanager_fe:/app        
-      - /app/node_modules           
+      - ./phdmanager_fe:/app
+      - /app/node_modules
+    tmpfs:
+      - /app/.next
     environment:
       - NODE_ENV=development
