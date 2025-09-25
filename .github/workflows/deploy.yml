@@ -65,32 +65,50 @@ jobs:
       
           DEPLOY_NAME="phdmanager-fe-${CURRENT_BRANCH//\//-}"
       
-          # Run deployment
+          # Build deployment command
           if [[ "$ENV" == "production" ]]; then
-            DEPLOY_OUTPUT=$(vercel --prod --confirm \
+            DEPLOY_CMD="vercel --prod --confirm \
               --token=$VERCEL_TOKEN \
               --org=$VERCEL_ORG_ID \
               --project=$VERCEL_PROJECT_ID \
-              --name="$DEPLOY_NAME" \
-              --meta branch="$CURRENT_BRANCH" \
-              --meta commitMessage="${{ github.event.head_commit.message }}" \
-              --meta commitSha="${{ github.sha }}" 2>&1)
+              --name=\"$DEPLOY_NAME\" \
+              --meta branch=\"$CURRENT_BRANCH\" \
+              --meta commitMessage=\"${{ github.event.head_commit.message }}\" \
+              --meta commitSha=\"${{ github.sha }}\""
           else
-            DEPLOY_OUTPUT=$(vercel --confirm \
+            DEPLOY_CMD="vercel --confirm \
               --token=$VERCEL_TOKEN \
               --org=$VERCEL_ORG_ID \
               --project=$VERCEL_PROJECT_ID \
-              --name="$DEPLOY_NAME" \
-              --meta branch="$CURRENT_BRANCH" \
-              --meta commitMessage="${{ github.event.head_commit.message }}" \
-              --meta commitSha="${{ github.sha }}" 2>&1)
+              --name=\"$DEPLOY_NAME\" \
+              --meta branch=\"$CURRENT_BRANCH\" \
+              --meta commitMessage=\"${{ github.event.head_commit.message }}\" \
+              --meta commitSha=\"${{ github.sha }}\""
           fi
+      
+          echo "🧪 Running deployment command:"
+          echo "$DEPLOY_CMD"
+      
+          # Run and capture output
+          DEPLOY_OUTPUT=$(eval "$DEPLOY_CMD" 2>&1)
+          DEPLOY_EXIT_CODE=$?
       
           echo "$DEPLOY_OUTPUT"
       
-          # Extract deployment URL
+          # Extract deployment URL if present
           DEPLOY_URL=$(echo "$DEPLOY_OUTPUT" | grep -o 'https://[a-zA-Z0-9.-]*\.vercel\.app' | head -n 1)
-          echo "✅ Deployment URL: $DEPLOY_URL"
+      
+          if [[ -n "$DEPLOY_URL" ]]; then
+            echo "✅ Deployment URL: $DEPLOY_URL"
+          else
+            echo "⚠️ Deployment URL not found in output."
+          fi
+      
+          # Fail the step if Vercel deploy failed
+          if [[ $DEPLOY_EXIT_CODE -ne 0 ]]; then
+            echo "❌ Vercel deployment failed with exit code $DEPLOY_EXIT_CODE"
+            exit $DEPLOY_EXIT_CODE
+          fi
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
