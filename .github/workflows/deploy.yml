@@ -35,14 +35,18 @@ jobs:
       - name: Deploy to Vercel
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          # Uncomment and set if needed, but may cause errors with some CLI versions:
-          # VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          # VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           cd phdmanager_fe
+      
+          # Clear npm cache to avoid old version issues
+          npm cache clean --force
+      
+          # Install latest Vercel CLI
           npm install -g vercel@latest
+      
+          # Confirm version to verify latest is installed
           vercel --version
-
+      
           # Detect environment
           if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
             ENV="production"
@@ -53,13 +57,10 @@ jobs:
           else
             ENV="preview"
           fi
-
+      
           CURRENT_BRANCH="${GITHUB_REF#refs/heads/}"
           echo "Deploying to Vercel ($ENV) from branch: $CURRENT_BRANCH"
-
-          # Optional: Pull project config (commented out since it requires org/project)
-          # vercel pull --yes --environment=$ENV --token=$VERCEL_TOKEN
-
+      
           if [[ "$ENV" == "production" ]]; then
             vercel --prod --confirm \
               --token=$VERCEL_TOKEN \
