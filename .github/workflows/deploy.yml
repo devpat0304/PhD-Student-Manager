@@ -32,29 +32,51 @@ jobs:
           cd phdmanager_fe
           npm run build
 
-      - name: Deploy to Vercel
-        run: |
-          cd phdmanager_fe
-          npm install -g vercel@latest
+    name: Deploy to Vercel
+    run: |
+      cd phdmanager_fe
+      npm install -g vercel@latest
 
-          # Detect environment
-          if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
-            ENV="production"
-          elif [[ "${GITHUB_REF}" == "refs/heads/test" ]]; then
-            ENV="test"
-          elif [[ "${GITHUB_REF}" == "refs/heads/develop" ]]; then
-            ENV="develop"
-          else
-            ENV="preview"
-          fi
+      # Detect environment
+      if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
+        ENV="production"
+      elif [[ "${GITHUB_REF}" == "refs/heads/test" ]]; then
+        ENV="test"
+      elif [[ "${GITHUB_REF}" == "refs/heads/develop" ]]; then
+        ENV="develop"
+      else
+        ENV="preview"
+      fi
 
-          echo "Deploying to Vercel ($ENV)..."
+      # Extract current branch name
+      CURRENT_BRANCH="${GITHUB_REF#refs/heads/}"
 
-          if [[ "$ENV" == "production" ]]; then
-            vercel --prod --confirm --token=$VERCEL_TOKEN
-          else
-            vercel --confirm --token=$VERCEL_TOKEN --env ENVIRONMENT=$ENV
-          fi
+      echo "Deploying to Vercel ($ENV) from branch: $CURRENT_BRANCH"
+
+      # Optional: Pull project config
+      vercel pull --yes --environment=$ENV \
+        --token=$VERCEL_TOKEN \
+        --org $VERCEL_ORG_ID \
+        --project $VERCEL_PROJECT_ID
+
+      # Deploy
+      if [[ "$ENV" == "production" ]]; then
+        vercel --prod --confirm \
+          --token=$VERCEL_TOKEN \
+          --org $VERCEL_ORG_ID \
+          --project $VERCEL_PROJECT_ID \
+          --git-branch=$CURRENT_BRANCH \
+          --meta commitMessage="${{ github.event.head_commit.message }}" \
+          --meta commitSha="${{ github.sha }}"
+      else
+        vercel --confirm \
+          --token=$VERCEL_TOKEN \
+          --org $VERCEL_ORG_ID \
+          --project $VERCEL_PROJECT_ID \
+          --git-branch=$CURRENT_BRANCH \
+          --meta commitMessage="${{ github.event.head_commit.message }}" \
+          --meta commitSha="${{ github.sha }}"
+      fi
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
