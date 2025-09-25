@@ -34,7 +34,7 @@ jobs:
 
       - name: Deploy to Vercel
         run: |
-          cd projectfolder
+          cd phdmanager_fe
           npm install -g vercel@latest
 
           # Detect environment
