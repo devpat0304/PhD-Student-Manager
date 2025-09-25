@@ -63,8 +63,6 @@ jobs:
           if [[ "$ENV" == "production" ]]; then
             vercel --prod --confirm \
               --token=$VERCEL_TOKEN \
-              --org $VERCEL_ORG_ID \
-              --project $VERCEL_PROJECT_ID \
               --git-branch=$CURRENT_BRANCH \
               --meta commitMessage="${{ github.event.head_commit.message }}" \
               --meta commitSha="${{ github.sha }}"
