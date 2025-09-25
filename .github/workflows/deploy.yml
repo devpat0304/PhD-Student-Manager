@@ -33,7 +33,6 @@ jobs:
           npm run build
 
       - name: Deploy to Vercel
-
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
@@ -41,8 +40,6 @@ jobs:
           npm install -g vercel@latest
           vercel --version
       
-
-          # Detect environment
           if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
             ENV="production"
           elif [[ "${GITHUB_REF}" == "refs/heads/test" ]]; then
@@ -52,34 +49,34 @@ jobs:
           else
             ENV="preview"
           fi
-
       
           CURRENT_BRANCH="${GITHUB_REF#refs/heads/}"
           echo "Deploying to Vercel ($ENV) from branch: $CURRENT_BRANCH"
       
-          # Name deployments like "phdmanager-fe-branchname"
-          DEPLOY_NAME="phdmanager-fe-${CURRENT_BRANCH//\//-}"  # replace slashes to avoid issues
+          DEPLOY_NAME="phdmanager-fe-${CURRENT_BRANCH//\//-}"
       
-          # Deploy and capture the deployment URL
           if [[ "$ENV" == "production" ]]; then
-            DEPLOY_URL=$(vercel --prod --confirm \
+            DEPLOY_OUTPUT=$(vercel --prod --confirm \
               --token=$VERCEL_TOKEN \
               --name "$DEPLOY_NAME" \
               --meta branch="$CURRENT_BRANCH" \
               --meta commitMessage="${{ github.event.head_commit.message }}" \
-              --meta commitSha="${{ github.sha }}" \
-              --json | jq -r '.url')
+              --meta commitSha="${{ github.sha }}" 2>&1)
           else
-            DEPLOY_URL=$(vercel --confirm \
+            DEPLOY_OUTPUT=$(vercel --confirm \
               --token=$VERCEL_TOKEN \
               --name "$DEPLOY_NAME" \
               --meta branch="$CURRENT_BRANCH" \
               --meta commitMessage="${{ github.event.head_commit.message }}" \
-              --meta commitSha="${{ github.sha }}" \
-              --json | jq -r '.url')
+              --meta commitSha="${{ github.sha }}" 2>&1)
           fi
       
-          echo "✅ Deployment URL: https://$DEPLOY_URL"
+          echo "$DEPLOY_OUTPUT"
+      
+          # Grep for URL from output (https://xxxx.vercel.app)
+          DEPLOY_URL=$(echo "$DEPLOY_OUTPUT" | grep -o 'https://[a-zA-Z0-9.-]*\.vercel\.app')
+      
+          echo "✅ Deployment URL: $DEPLOY_URL"
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
