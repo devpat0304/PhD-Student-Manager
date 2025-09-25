@@ -37,14 +37,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           cd phdmanager_fe
-      
-          # Clear npm cache to avoid old version issues
-          npm cache clean --force
-      
-          # Install latest Vercel CLI
           npm install -g vercel@latest
-      
-          # Confirm version to verify latest is installed
           vercel --version
       
           # Detect environment
@@ -61,19 +54,29 @@ jobs:
           CURRENT_BRANCH="${GITHUB_REF#refs/heads/}"
           echo "Deploying to Vercel ($ENV) from branch: $CURRENT_BRANCH"
       
+          # Name deployments like "phdmanager-fe-branchname"
+          DEPLOY_NAME="phdmanager-fe-${CURRENT_BRANCH//\//-}"  # replace slashes to avoid issues
+      
+          # Deploy and capture the deployment URL
           if [[ "$ENV" == "production" ]]; then
-            vercel --prod --confirm \
+            DEPLOY_URL=$(vercel --prod --confirm \
               --token=$VERCEL_TOKEN \
-              --git-branch=$CURRENT_BRANCH \
+              --name "$DEPLOY_NAME" \
+              --meta branch="$CURRENT_BRANCH" \
               --meta commitMessage="${{ github.event.head_commit.message }}" \
-              --meta commitSha="${{ github.sha }}"
+              --meta commitSha="${{ github.sha }}" \
+              --json | jq -r '.url')
           else
-            vercel --confirm \
+            DEPLOY_URL=$(vercel --confirm \
               --token=$VERCEL_TOKEN \
-              --git-branch=$CURRENT_BRANCH \
+              --name "$DEPLOY_NAME" \
+              --meta branch="$CURRENT_BRANCH" \
               --meta commitMessage="${{ github.event.head_commit.message }}" \
-              --meta commitSha="${{ github.sha }}"
+              --meta commitSha="${{ github.sha }}" \
+              --json | jq -r '.url')
           fi
+      
+          echo "✅ Deployment URL: https://$DEPLOY_URL"
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
