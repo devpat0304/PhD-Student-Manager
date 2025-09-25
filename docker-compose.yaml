@@ -5,8 +5,6 @@ services:
       - "3000:3000"
     volumes:
       - ./phdmanager_fe:/app
-      - /app/node_modules
-    tmpfs:
-      - /app/.next
+      - /app/.next   # keep .next ephemeral
     environment:
       - NODE_ENV=development

@@ -1,9 +1,9 @@
 # PhDStudentManager
 
 ### Environments
-- Production: https://phd-student-manager.vercel.app/
-- Test: https://phd-student-manager-git-test-jrael03s-projects.vercel.app/
-- Develop: https://phd-student-manager-git-develop-jrael03s-projects.vercel.app/
+- Production: https://phdmanagerfe.vercel.app/
+- Test: coming soon
+- Develop: coming soon
 
 ### Frontend setup
 For instructions on setting up front-end, please reference [`phdmanager_fe/README.md`](./phdmanager_fe/README.md). 
