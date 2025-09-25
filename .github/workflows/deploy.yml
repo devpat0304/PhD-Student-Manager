@@ -56,6 +56,7 @@ jobs:
             vercel --confirm --token=$VERCEL_TOKEN --env ENVIRONMENT=$ENV
           fi
 
+
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       # VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
