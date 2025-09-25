@@ -50,13 +50,7 @@ jobs:
 
           echo "Deploying to Vercel ($ENV)..."
 
-          if [[ "$ENV" == "production" ]]; then
-            vercel --prod --confirm --token=$VERCEL_TOKEN --org $VERCEL_ORG_ID --project $VERCEL_PROJECT_ID
-          else
-            vercel --confirm --token=$VERCEL_TOKEN --env ENVIRONMENT=$ENV --org $VERCEL_ORG_ID --project $VERCEL_PROJECT_ID
-          fi
-
     env:
         VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-        VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        # VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+        # VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
