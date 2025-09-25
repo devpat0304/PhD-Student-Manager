@@ -35,7 +35,7 @@ jobs:
       - name: Deploy to Vercel
         run: |
           cd phdmanager_fe
-          npm install -g vercel
+          npm install -g vercel@latest
 
           # Detect environment
           if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
