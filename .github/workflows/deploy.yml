@@ -33,9 +33,15 @@ jobs:
           npm run build
 
       - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          # Uncomment and set if needed, but may cause errors with some CLI versions:
+          # VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          # VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           cd phdmanager_fe
           npm install -g vercel@latest
+          vercel --version
 
           # Detect environment
           if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
@@ -48,18 +54,12 @@ jobs:
             ENV="preview"
           fi
 
-          # Extract current branch name
           CURRENT_BRANCH="${GITHUB_REF#refs/heads/}"
-
           echo "Deploying to Vercel ($ENV) from branch: $CURRENT_BRANCH"
 
-          # Optional: Pull project config
-          vercel pull --yes --environment=$ENV \
-            --token=$VERCEL_TOKEN \
-            --org $VERCEL_ORG_ID \
-            --project $VERCEL_PROJECT_ID
+          # Optional: Pull project config (commented out since it requires org/project)
+          # vercel pull --yes --environment=$ENV --token=$VERCEL_TOKEN
 
-          # Deploy
           if [[ "$ENV" == "production" ]]; then
             vercel --prod --confirm \
               --token=$VERCEL_TOKEN \
@@ -69,8 +69,6 @@ jobs:
           else
             vercel --confirm \
               --token=$VERCEL_TOKEN \
-              --org $VERCEL_ORG_ID \
-              --project $VERCEL_PROJECT_ID \
               --git-branch=$CURRENT_BRANCH \
               --meta commitMessage="${{ github.event.head_commit.message }}" \
               --meta commitSha="${{ github.sha }}"
