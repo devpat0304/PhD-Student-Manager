@@ -33,22 +33,10 @@ jobs:
           npm run build
 
       - name: Deploy to Vercel
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
         run: |
           cd phdmanager_fe
           npm install -g vercel@latest
-      
-          # 🚫 Skip deploy during pull request events
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            echo "🛑 Skipping deploy during pull request build."
-            exit 0
-          fi
-      
-          vercel --version
-      
+
           # Detect environment
           if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
             ENV="production"
@@ -59,38 +47,14 @@ jobs:
           else
             ENV="preview"
           fi
-      
-          CURRENT_BRANCH="${GITHUB_REF#refs/heads/}"
-          echo "🚀 Deploying to Vercel ($ENV) from branch: $CURRENT_BRANCH"
-      
-          DEPLOY_NAME="phdmanager-fe-${CURRENT_BRANCH//\//-}"
-      
-          # Run deployment
+
+          echo "Deploying to Vercel ($ENV)..."
+
           if [[ "$ENV" == "production" ]]; then
-            DEPLOY_OUTPUT=$(vercel --prod --confirm \
-              --token=$VERCEL_TOKEN \
-              --org=$VERCEL_ORG_ID \
-              --project=$VERCEL_PROJECT_ID \
-              --name="$DEPLOY_NAME" \
-              --meta branch="$CURRENT_BRANCH" \
-              --meta commitMessage="${{ github.event.head_commit.message }}" \
-              --meta commitSha="${{ github.sha }}" 2>&1)
+            vercel --prod --confirm --token=$VERCEL_TOKEN
           else
-            DEPLOY_OUTPUT=$(vercel --confirm \
-              --token=$VERCEL_TOKEN \
-              --org=$VERCEL_ORG_ID \
-              --project=$VERCEL_PROJECT_ID \
-              --name="$DEPLOY_NAME" \
-              --meta branch="$CURRENT_BRANCH" \
-              --meta commitMessage="${{ github.event.head_commit.message }}" \
-              --meta commitSha="${{ github.sha }}" 2>&1)
+            vercel --confirm --token=$VERCEL_TOKEN --env ENVIRONMENT=$ENV
           fi
-      
-          echo "$DEPLOY_OUTPUT"
-      
-          # Extract deployment URL
-          DEPLOY_URL=$(echo "$DEPLOY_OUTPUT" | grep -o 'https://[a-zA-Z0-9.-]*\.vercel\.app' | head -n 1)
-          echo "✅ Deployment URL: $DEPLOY_URL"
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
