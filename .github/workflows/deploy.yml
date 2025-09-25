@@ -33,22 +33,10 @@ jobs:
           npm run build
 
       - name: Deploy to Vercel
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
         run: |
           cd phdmanager_fe
           npm install -g vercel@latest
-      
-          # 🚫 Skip deploy during pull request events
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            echo "🛑 Skipping deploy during pull request build."
-            exit 0
-          fi
-      
-          vercel --version
-      
+
           # Detect environment
           if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
             ENV="production"
@@ -59,56 +47,15 @@ jobs:
           else
             ENV="preview"
           fi
-      
-          CURRENT_BRANCH="${GITHUB_REF#refs/heads/}"
-          echo "🚀 Deploying to Vercel ($ENV) from branch: $CURRENT_BRANCH"
-      
-          DEPLOY_NAME="phdmanager-fe-${CURRENT_BRANCH//\//-}"
-      
-          # Build deployment command
+
+          echo "Deploying to Vercel ($ENV)..."
+
           if [[ "$ENV" == "production" ]]; then
-            DEPLOY_CMD="vercel --prod --confirm \
-              --token=$VERCEL_TOKEN \
-              --org=$VERCEL_ORG_ID \
-              --project=$VERCEL_PROJECT_ID \
-              --name=\"$DEPLOY_NAME\" \
-              --meta branch=\"$CURRENT_BRANCH\" \
-              --meta commitMessage=\"${{ github.event.head_commit.message }}\" \
-              --meta commitSha=\"${{ github.sha }}\""
+            vercel --prod --confirm --token=$VERCEL_TOKEN
           else
-            DEPLOY_CMD="vercel --confirm \
-              --token=$VERCEL_TOKEN \
-              --org=$VERCEL_ORG_ID \
-              --project=$VERCEL_PROJECT_ID \
-              --name=\"$DEPLOY_NAME\" \
-              --meta branch=\"$CURRENT_BRANCH\" \
-              --meta commitMessage=\"${{ github.event.head_commit.message }}\" \
-              --meta commitSha=\"${{ github.sha }}\""
+            vercel --confirm --token=$VERCEL_TOKEN --env ENVIRONMENT=$ENV
           fi
-      
-          echo "🧪 Running deployment command:"
-          echo "$DEPLOY_CMD"
-      
-          # Run and capture output
-          DEPLOY_OUTPUT=$(eval "$DEPLOY_CMD" 2>&1)
-          DEPLOY_EXIT_CODE=$?
-      
-          echo "$DEPLOY_OUTPUT"
-      
-          # Extract deployment URL if present
-          DEPLOY_URL=$(echo "$DEPLOY_OUTPUT" | grep -o 'https://[a-zA-Z0-9.-]*\.vercel\.app' | head -n 1)
-      
-          if [[ -n "$DEPLOY_URL" ]]; then
-            echo "✅ Deployment URL: $DEPLOY_URL"
-          else
-            echo "⚠️ Deployment URL not found in output."
-          fi
-      
-          # Fail the step if Vercel deploy failed
-          if [[ $DEPLOY_EXIT_CODE -ne 0 ]]; then
-            echo "❌ Vercel deployment failed with exit code $DEPLOY_EXIT_CODE"
-            exit $DEPLOY_EXIT_CODE
-          fi
+
 
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
