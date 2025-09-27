@@ -20,16 +20,14 @@ Supervisor <|-- User
 'class methods
 class User{
     'Student and Supervisor extend User
-    ID : int
+    ID : uuid
     email : String
     name : String
     password_hash
     'roles will be in enums
     role :  String
-
-    login()
-    logout()
     resetPassword()
+    hashPassword()
     
 }
 class Student{
@@ -45,7 +43,7 @@ class Student{
     return_equipment(equipment)
     view_assigned()
     submit_report(title,supervisor,file_string)
-    login()
+    
 }
 
 class Supervisor{
@@ -120,5 +118,9 @@ class Seminar{
 class EmailService{
     sendReportNotification()
     sendDecionNotification()
+}
+class AuthService{
+    login(email,passord)
+    logout()
 }
 @enduml
