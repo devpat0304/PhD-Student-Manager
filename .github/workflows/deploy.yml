@@ -1,0 +1,62 @@
+name: Deploy to Vercel via GitHub Actions
+
+on:
+  push:
+    branches:
+      - main
+      - test
+      - develop
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          cd phdmanager_fe
+          npm install
+
+      - name: Build project
+        run: |
+          cd phdmanager_fe
+          npm run build
+
+      - name: Deploy to Vercel
+        run: |
+          cd phdmanager_fe
+          npm install -g vercel@latest
+
+          # Detect environment
+          if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
+            ENV="production"
+          elif [[ "${GITHUB_REF}" == "refs/heads/test" ]]; then
+            ENV="test"
+          elif [[ "${GITHUB_REF}" == "refs/heads/develop" ]]; then
+            ENV="develop"
+          else
+            ENV="preview"
+          fi
+
+          echo "Deploying to Vercel ($ENV)..."
+
+          if [[ "$ENV" == "production" ]]; then
+            vercel --prod --confirm --token=$VERCEL_TOKEN --force
+          else
+            vercel --confirm --token=$VERCEL_TOKEN --env ENVIRONMENT=$ENV --force
+          fi
+
+    env:
+        VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        # VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+        # VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

@@ -1,5 +1,10 @@
 # PhDStudentManager
 
+### Environments
+- Production: https://phdmanagerfe.vercel.app/
+- Test: coming soon
+- Develop: coming soon
+
 ### Frontend setup
 For instructions on setting up front-end, please reference [`phdmanager_fe/README.md`](./phdmanager_fe/README.md). 
 We support two ways of running the frontend:
