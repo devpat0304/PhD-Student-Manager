@@ -32,6 +32,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { Icon } from "lucide-react"
 
 const data = {
   user: {
@@ -46,25 +47,40 @@ const data = {
       icon: IconDashboard,
     },
     {
-      title: "Lifecycle",
+      title: "Classes",
       url: "#",
       icon: IconListDetails,
     },
     {
-      title: "Analytics",
-      url: "#",
-      icon: IconChartBar,
-    },
-    {
-      title: "Projects",
+      title: "Reports",
       url: "#",
       icon: IconFolder,
     },
     {
-      title: "Team",
+      title: "Papers",
+      url: "#",
+      icon: IconFileWord,
+    },
+    {
+      title: "Kanban",
       url: "#",
       icon: IconUsers,
     },
+       {
+      title: "Travel & Reimbursements",
+      url: "#",
+      icon: IconUsers,
+    },
+    {
+      title: "Server Reservations",
+      url: "#",
+      icon: IconDatabase,
+    },
+    {
+      title: "Lab Equipment Reservations",
+      url: "#",
+      icon: IconReport,
+    }
   ],
   navClouds: [
     {
@@ -132,23 +148,19 @@ const data = {
     },
   ],
   documents: [
-    {
-      name: "Data Library",
-      url: "#",
-      icon: IconDatabase,
-    },
-    {
-      name: "Reports",
-      url: "#",
-      icon: IconReport,
-    },
-    {
-      name: "Word Assistant",
-      url: "#",
-      icon: IconFileWord,
-    },
+    // {
+    //   name: "Server Reservations",
+    //   url: "#",
+    //   icon: IconDatabase,
+    // },
+    // {
+    //   name: "Lab Equipment Reservations",
+    //   url: "#",
+    //   icon: IconReport,
+    // },
+   
   ],
-}
+};  
 
 export function AppSidebar({
   ...props
@@ -169,7 +181,7 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
-        <NavDocuments items={data.documents} />
+        {/* <NavDocuments items={data.documents} /> */}
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
