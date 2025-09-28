@@ -13,6 +13,7 @@ We support two ways of running the frontend:
 ---
 ### Git Workflow
 - Please make sure to pull latest changes from develop into your working branch **daily**.
+- When pulling changes from develop, make sure to install run **npm install/ npm i**.
 - All commits should be made to setup/, feature/, or bug/ branches (subject to change)
 - Commits will **never** be directly made to develop. 
 - Submit a Pull Request (PR) for new commits on your working branch into `develop`.  

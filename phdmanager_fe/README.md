@@ -53,7 +53,9 @@ You can run it in **two ways**:
 
   Docs: https://ui.shadcn.com/docs/installation/next  
 
-- **Next.js Documentation**: https://nextjs.org/docs/app/getting-started/installation  
+- **Next.js Documentation**: https://nextjs.org/docs/app/getting-started/installation
+
+- **Tailwind CSS Documentation**: https://tailwindcss.com/docs/installation/using-vite
 
 - **Fonts**: This project uses `next/font` to load [Geist](https://vercel.com/font) for optimized performance.
 
