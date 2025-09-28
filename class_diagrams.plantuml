@@ -1,0 +1,126 @@
+@startuml
+title
+    PhD Student Manager
+end title
+'list of classes
+class User
+class Student
+class Supervisor
+class Equipment
+class Lab
+
+'class relations
+Student "many" *-- "1" Supervisor : reports to
+Student "many" *-- "1" Lab : belongs to
+Supervisor "1" *-- "1" Lab : belongs to
+Student "1" *-- "many" Report : authors
+Lab "1" *-- "many" Report : belongs to
+Student <|-- User
+Supervisor <|-- User
+'class methods
+class User{
+    'Student and Supervisor extend User
+    ID : uuid
+    email : String
+    name : String
+    password_hash
+    'roles will be in enums
+    role :  String
+    resetPassword()
+    hashPassword()
+    
+}
+class Student{
+    Supervisor : supervisorID
+    year : int
+    degreeProgram : string
+    assigned_equipment : int[]
+    request_server()
+    seminar_signup()
+    seminar_attended[]
+    papers_submitted[]
+    request_equipment(equipment)
+    return_equipment(equipment)
+    view_assigned()
+    submit_report(title,supervisor,file_string)
+    
+}
+
+class Supervisor{
+    
+    LabID : int
+    addStudent()
+    getStudents()
+    removeStudent()
+    approveRequest()
+    approveReport(Report report,int studentID,String decision)
+    generateLabReport()
+    notifyStudent(int studentID, String message)
+}
+
+class Lab{
+    supervisor : int
+    servers : server[]
+    getReportCount()
+    getAcceptanceRate()
+    'submission trends will be dates
+    getSubmissionTrends()
+}
+
+class Equipment{
+    ID : int
+    name : String
+    'in use, available, under maintenance
+    status : String
+    reserve()
+    return()
+    scheduleMaintenace
+}
+
+class Report{
+    id : int
+    author : ID_student
+    title : String
+    reviewer : ID_supervisor
+    submission_date : DateTime
+    status: String
+    lab_id : int
+    conference_name : String
+    accepted : boolean
+    acceptance_date : DateTime
+}
+
+class ServerReservation{
+    ID : int
+    studentID : int
+    lab_id : int
+    start_time : Time
+    end_time : Time
+    date : date
+    status
+    reserve()
+    cancel()
+    checkAvailability()
+}
+
+class Seminar{
+    ID : int
+    title : String
+    date : dates
+    speaker : name
+    capacity : int
+    attendees[]
+    getAttendees()
+    cancel(Student)
+    signup(Student)
+}
+
+class EmailService{
+    sendReportNotification()
+    sendDecionNotification()
+}
+class AuthService{
+    login(email,passord)
+    logout()
+}
+@enduml
