@@ -43,42 +43,42 @@ const data = {
   navMain: [
     {
       title: "Dashboard",
-      url: "#",
+      url: "dashboard",
       icon: IconDashboard,
     },
     {
       title: "Classes",
-      url: "#",
+      url: "classes",
       icon: IconListDetails,
     },
     {
       title: "Reports",
-      url: "#",
+      url: "reports",
       icon: IconFolder,
     },
     {
       title: "Papers",
-      url: "#",
+      url: "papers",
       icon: IconFileWord,
     },
     {
       title: "Kanban",
-      url: "#",
+      url: "kanban",
       icon: IconUsers,
     },
        {
       title: "Travel & Reimbursements",
-      url: "#",
+      url: "travelreimb",
       icon: IconUsers,
     },
     {
       title: "Server Reservations",
-      url: "#",
+      url: "serverrez",
       icon: IconDatabase,
     },
     {
       title: "Lab Equipment Reservations",
-      url: "#",
+      url: "labeqrez",
       icon: IconReport,
     }
   ],
