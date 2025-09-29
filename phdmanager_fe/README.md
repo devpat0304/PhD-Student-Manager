@@ -49,7 +49,7 @@ You can run it in **two ways**:
 ## Additional Notes
 
 - **Shadcn UI**: To add new components, run:  
-    npx shadcn-ui add <component>  
+    npx shadcn-ui add *component-name*
 
   Docs: https://ui.shadcn.com/docs/installation/next  
 
