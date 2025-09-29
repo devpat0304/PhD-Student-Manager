@@ -1,4 +1,4 @@
-@startuml
+@startuml phd Manager
 title
     PhD Student Manager
 end title
@@ -23,17 +23,17 @@ class User{
     ID : uuid
     email : String
     name : String
-    password_hash
     'roles will be in enums
-    role :  String
-    resetPassword()
-    hashPassword()
+    
+    
+    
     
 }
 class Student{
     Supervisor : supervisorID
     year : int
     degreeProgram : string
+    role : String
     assigned_equipment : int[]
     request_server()
     seminar_signup()
@@ -41,7 +41,7 @@ class Student{
     papers_submitted[]
     request_equipment(equipment)
     return_equipment(equipment)
-    view_assigned()
+    view_equipment()
     submit_report(title,supervisor,file_string)
     
 }
