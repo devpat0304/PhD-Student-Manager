@@ -17,6 +17,7 @@ import {
   IconSearch,
   IconSettings,
   IconUsers,
+  IconSchool
 } from "@tabler/icons-react"
 
 import { NavDocuments } from "@/components/nav-documents"
@@ -80,6 +81,10 @@ const data = {
       title: "Lab Equipment Reservations",
       url: "labeqrez",
       icon: IconReport,
+    },
+    { title: "Student View",
+      url: "studentview",
+      icon: IconSchool,
     }
   ],
   navClouds: [
