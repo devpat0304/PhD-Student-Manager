@@ -33,7 +33,7 @@ export function LoginForm({className, ...props}) {
     else{
       try 
         {
-            
+            loginUser(formData)
         } catch (error) {
             //print error message
             console.error("Error:",error)
