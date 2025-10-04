@@ -42,6 +42,7 @@ export default function RootLayout({ children }) {
           <AppSidebar variant="inset" />
           <SidebarInset>
             <SiteHeader />
+            {console.log("Hi!")}
             <div className="flex flex-1 flex-col">
               {children}
             </div>
