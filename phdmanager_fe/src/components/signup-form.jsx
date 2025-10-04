@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { signupUser } from "./src/api/auth.js"
 
 export function SignupForm({ className, ...props }) {
   const [formData, setFormData] = useState({
@@ -41,11 +42,23 @@ export function SignupForm({ className, ...props }) {
   const checkPasswordMatch = () => {
     return formData.password === formData.confirmPassword;
   };
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!checkPasswordMatch()) {
       alert("Passwords do not match!");
       return;
+    }
+    else{
+      try 
+        {
+            signupUser(formData,role)
+        } catch (error) {
+            //print error message
+            console.error("Error:",error)
+        }
+
+
+
     }
     // Proceed with form submission (e.g., send data to backend)
     console.log("Form submitted:", { ...formData, role });
@@ -113,13 +126,13 @@ export function SignupForm({ className, ...props }) {
               <div className="grid gap-3">
                 <Label htmlFor="role">Role</Label>
                 <Select
-                  id="role"
+                  
                   defaultValue="student"
                   value={role}
                   onValueChange={handleRoleChange}
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select your role" />
+                  <SelectTrigger id="role">
+                    <SelectValue  placeholder="Select your role" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="student">Student</SelectItem>
