@@ -1,4 +1,4 @@
-import { login } from './src/backend/Service/userAuth.js'
+import { login } from '../../../backend/Service/userAuth.js'
 
 export async function POST(request) {
     //receive post request from /api
