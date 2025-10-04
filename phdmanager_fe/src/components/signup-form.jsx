@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signupUser } from "./src/api/auth.js"
+import { signupUser } from "@/app/api/auth.js"
 
 export function SignupForm({ className, ...props }) {
   const [formData, setFormData] = useState({
