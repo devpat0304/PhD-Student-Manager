@@ -1,3 +1,5 @@
+"use client";
+import { useState } from "react";
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
@@ -10,7 +12,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { loginUser } from "./src/api/auth.js"
+import { loginUser } from "../app/api/auth.js"
 
 export function LoginForm({className, ...props}) {
   const [formData, setFormData] = useState({
