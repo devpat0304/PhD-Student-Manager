@@ -27,6 +27,8 @@ export function SignupForm({ className, ...props }) {
     email: "",
     password: "",
     confirmPassword: "",
+    program: "",
+    researchInterests: "",
   });
   const [role, setRole] = useState("student");
 
@@ -35,33 +37,42 @@ export function SignupForm({ className, ...props }) {
     console.log(name, value);
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
+  
   const handleRoleChange = (value) => {
     setRole(value);
     console.log("Selected role:", value);
   };
+
+  const handleProgramChange = (value) => {
+    setFormData((prev) => ({ ...prev, program: value }));
+    console.log("Selected program:", value);
+  };
+  
   const checkPasswordMatch = () => {
     return formData.password === formData.confirmPassword;
   };
+
+  const validateUTAEmail = () => {
+    return formData.email.endsWith('@uta.edu') || formData.email.endsWith('@mavs.uta.edu');
+  };
+  
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!checkPasswordMatch()) {
       alert("Passwords do not match!");
       return;
     }
-    else{
-      try 
-        {
-            signupUser(formData,role)
-        } catch (error) {
-            //print error message
-            console.error("Error:",error)
-        }
-
-
-
+    if (!validateUTAEmail()) {
+      alert("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
+      return;
     }
-    // Proceed with form submission (e.g., send data to backend)
-    console.log("Form submitted:", { ...formData, role });
+    
+    try {
+      await signupUser(formData, role);
+      console.log("Form submitted:", { ...formData, role });
+    } catch (error) {
+      console.error("Error:", error);
+    }
   };
 
   return (
@@ -85,23 +96,25 @@ export function SignupForm({ className, ...props }) {
                   value={formData.name}
                   placeholder="John Doe"
                   required
-
                   onChange={handleChange}
                 />
               </div>
               <div className="grid gap-3">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">UTA Email</Label>
                 <Input
                   id="email"
                   type="email"
                   name="email"
                   value={formData.email}
-                  placeholder="john.doe@example.com"
+                  placeholder="e.g., john.doe@uta.edu"
                   required
                   onChange={handleChange}
                 />
+                <div className="text-xs text-muted-foreground">
+                  Must use your UTA email address (@uta.edu or @mavs.uta.edu)
+                </div>
               </div>
-              <div className="gridn gap-3">
+              <div className="grid gap-3">
                 <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
@@ -126,19 +139,50 @@ export function SignupForm({ className, ...props }) {
               <div className="grid gap-3">
                 <Label htmlFor="role">Role</Label>
                 <Select
-                  
+                  id="role"
                   defaultValue="student"
                   value={role}
                   onValueChange={handleRoleChange}
                 >
-                  <SelectTrigger id="role">
-                    <SelectValue  placeholder="Select your role" />
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select your role" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="student">Student</SelectItem>
-                    <SelectItem value="supervisor">Supervisor</SelectItem>
+                    <SelectItem value="supervisor">Supervisor/Faculty</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              {role === "student" && (
+                <div className="grid gap-3">
+                  <Label htmlFor="program">Program</Label>
+                  <Select value={formData.program} onValueChange={handleProgramChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select your program" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="phd">PhD</SelectItem>
+                      <SelectItem value="masters">Master's (MS/ME)</SelectItem>
+                      <SelectItem value="undergrad">Undergraduate</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <div className="grid gap-3">
+                <Label htmlFor="researchInterests">Research Interests</Label>
+                <Input
+                  id="researchInterests"
+                  name="researchInterests"
+                  type="text"
+                  placeholder="e.g., Machine Learning, Computer Vision, Database Systems"
+                  value={formData.researchInterests}
+                  onChange={handleChange}
+                />
+                <div className="text-xs text-muted-foreground">
+                  {role === "student" ? "Your research areas of interest" : "Your research supervision areas"}
+                </div>
               </div>
               <div className="flex flex-col gap-3">
                 <Button
