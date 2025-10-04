@@ -6,12 +6,13 @@ export class User{
     ID;
     name;
     email;
+    username;
     role=Object.freeze({
         SUPERVISOR:"Supervisor",
         STUDENT:"Student"
     });
     //class constructor
-    constructor(name,email,password,role){
+    constructor(name,email,username,role){
         this.id=uuidv4();
         this.name=name;
         this.email=email;
@@ -23,7 +24,7 @@ export class User{
         {
             role=role.STUDENT
         }
-        
+        this.username=username;  
     };
     
     //class methods
@@ -33,7 +34,7 @@ export class User{
     getName(){return this.name};
     getEmail(){return this.email};
     getRole(){return this.role};
-    
+    getUser(){return this.username}
     //setters
     setName(name){this.name=name};
     setEmail(email){this.email=email}

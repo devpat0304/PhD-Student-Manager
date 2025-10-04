@@ -10,11 +10,42 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { loginUser } from "./src/api/auth.js"
 
-export function LoginForm({
-  className,
-  ...props
-}) {
+export function LoginForm({className, ...props}) {
+  const [formData, setFormData] = useState({
+      email: "",
+      password: ""
+    });
+
+    const handleChange = (e) => {
+    const { name, value } = e.target;
+    console.log(name, value);
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    if (!checkPasswordMatch()) {
+      alert("Passwords do not match!");
+      return;
+    }
+    else{
+      try 
+        {
+            
+        } catch (error) {
+            //print error message
+            console.error("Error:",error)
+        }
+
+
+
+    }
+    // Proceed with form submission (e.g., send data to backend)
+    console.log("Form submitted:", { ...formData});
+  };
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
