@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { signupUser } from "./src/api/auth.js"
 
 export function SignupForm({ className, ...props }) {
   const [formData, setFormData] = useState({
@@ -55,7 +56,7 @@ export function SignupForm({ className, ...props }) {
     return formData.email.endsWith('@uta.edu') || formData.email.endsWith('@mavs.uta.edu');
   };
   
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!checkPasswordMatch()) {
       alert("Passwords do not match!");
@@ -65,8 +66,13 @@ export function SignupForm({ className, ...props }) {
       alert("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
       return;
     }
-    // Proceed with form submission (e.g., send data to backend)
-    console.log("Form submitted:", { ...formData, role });
+    
+    try {
+      await signupUser(formData, role);
+      console.log("Form submitted:", { ...formData, role });
+    } catch (error) {
+      console.error("Error:", error);
+    }
   };
 
   return (
@@ -90,7 +96,6 @@ export function SignupForm({ className, ...props }) {
                   value={formData.name}
                   placeholder="John Doe"
                   required
-
                   onChange={handleChange}
                 />
               </div>
@@ -109,7 +114,7 @@ export function SignupForm({ className, ...props }) {
                   Must use your UTA email address (@uta.edu or @mavs.uta.edu)
                 </div>
               </div>
-              <div className="gridn gap-3">
+              <div className="grid gap-3">
                 <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
