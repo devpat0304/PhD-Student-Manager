@@ -19,33 +19,33 @@ export function LoginForm({className, ...props}) {
       email: "",
       password: ""
     });
+  const [rememberMe, setRememberMe] = useState(false);
 
-    const handleChange = (e) => {
+  const handleChange = (e) => {
     const { name, value } = e.target;
     console.log(name, value);
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const validateUTAEmail = () => {
+    return formData.email.endsWith('@uta.edu') || formData.email.endsWith('@mavs.uta.edu');
+  };
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (!checkPasswordMatch()) {
-      alert("Passwords do not match!");
+    
+    if (!validateUTAEmail()) {
+      alert("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
       return;
     }
-    else{
-      try 
-        {
-            loginUser(formData)
-        } catch (error) {
-            //print error message
-            console.error("Error:",error)
-        }
-
-
-
+    
+    try {
+      await loginUser(formData);
+      console.log("Login submitted:", { ...formData, rememberMe });
+    } catch (error) {
+      console.error("Error:", error);
+      alert("Login failed. Please check your credentials.");
     }
-    // Proceed with form submission (e.g., send data to backend)
-    console.log("Form submitted:", { ...formData});
   };
 
   return (
@@ -58,28 +58,60 @@ export function LoginForm({className, ...props}) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form>
+          <form onSubmit={handleFormSubmit}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-3">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" placeholder="m@example.com" required />
+                <Label htmlFor="email">UTA Email</Label>
+                <Input 
+                  id="email" 
+                  name="email"
+                  type="email" 
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="e.g., john.doe@uta.edu" 
+                  required 
+                />
+                <div className="text-xs text-muted-foreground">
+                  Use your UTA email address (@uta.edu or @mavs.uta.edu)
+                </div>
               </div>
               <div className="grid gap-3">
                 <div className="flex items-center">
                   <Label htmlFor="password">Password</Label>
-                  <a
-                    href="#"
+                  <Link
+                    href="/forgot-password"
                     className="ml-auto inline-block text-sm underline-offset-4 hover:underline">
                     Forgot your password?
-                  </a>
+                  </Link>
                 </div>
-                <Input id="password" type="password" required />
+                <Input 
+                  id="password" 
+                  name="password"
+                  type="password" 
+                  value={formData.password}
+                  onChange={handleChange}
+                  required 
+                />
               </div>
+              
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="rememberMe"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <Label htmlFor="rememberMe" className="text-sm font-normal">
+                  Remember me
+                </Label>
+              </div>
+
               <div className="flex flex-col gap-3">
                 <Button type="submit" className="w-full">
                   Login
                 </Button>
-                <Button variant="outline" className="w-full">
+                <Button variant="outline" className="w-full" type="button">
                   Login with Google
                 </Button>
               </div>
