@@ -6,3 +6,4 @@ export const supabase = createClient(
     process.env.NEXT_SUPABASE_ANON_KEY
 );
 
+console.log(": D");
