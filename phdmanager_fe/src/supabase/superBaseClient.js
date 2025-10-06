@@ -7,3 +7,4 @@ export const supabase = createClient(
 );
 
 console.log(": D");
+console.log("testing env vars in superbaseClient.js:");
