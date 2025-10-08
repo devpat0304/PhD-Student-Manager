@@ -1,0 +1,10 @@
+import { login } from "@/backend/Service/userAuth"
+
+export async function POST(request) {
+    //receive post request from /api
+    const body = await request.json();
+    //call login and wait for the response from db
+    const user=await login(body)
+    //based on response return success or failure
+    return new Response(JSON.stringify({ received: body }), { status: 201 });
+}
