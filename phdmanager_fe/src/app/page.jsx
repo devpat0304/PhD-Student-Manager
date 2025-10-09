@@ -113,17 +113,17 @@ export default function Home() {
             </p>
             <div className="space-y-3">
               <Link href="/login" className="w-full">
-                <Button className="w-full" size="lg">
+                <Button className="w-full cursor-pointer" size="lg">
                   Sign In
                 </Button>
               </Link>
               <Link href="/signup" className="w-full">
-                <Button variant="outline" className="w-full" size="lg">
+                <Button variant="outline" className="w-full cursor-pointer" size="lg">
                   Create Account
                 </Button>
               </Link>
               <Link href="/dashboard" className="w-full">
-                <Button variant="ghost" className="w-full" size="sm">
+                <Button variant="ghost" className="w-full cursor-pointer" size="sm">
                   View Demo Dashboard
                 </Button>
               </Link>
