@@ -17,7 +17,6 @@ import {
   IconSearch,
   IconSettings,
   IconUsers,
-  IconSchool
 } from "@tabler/icons-react"
 
 import { NavDocuments } from "@/components/nav-documents"
@@ -34,6 +33,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { Icon } from "lucide-react"
+import Link from "next/link"
 
 const data = {
   user: {
@@ -81,10 +81,6 @@ const data = {
       title: "Lab Equipment Reservations",
       url: "labeqrez",
       icon: IconReport,
-    },
-    { title: "Student View",
-      url: "studentview",
-      icon: IconSchool,
     }
   ],
   navClouds: [
@@ -176,10 +172,12 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:!p-1.5">
-              <a href="#">
+              <Link href="/dashboard">
                 <IconInnerShadowTop className="!size-5" />
-                <span className="text-base font-semibold">PhD Student Manager</span>
-              </a>
+                <div className="flex items-center gap-2">
+                  <span className="text-base font-semibold">PhD Student Manager</span>
+                </div>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
