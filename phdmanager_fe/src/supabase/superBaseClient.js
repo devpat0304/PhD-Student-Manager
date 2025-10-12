@@ -8,5 +8,5 @@ export const supabase = createClient(
 
 console.log(": D");
 console.log("testing env vars in superbaseClient.js:");
-console.log("Supabase URL:",process.env.NEXT_PUBLIC_SUPABASE_URL)
-console.log("Supabase Anon Key",process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+console.log("Supabase URL:",process.env.NEXT_SUPABASE_URL)
+console.log("Supabase Anon Key",process.env.NEXT_SUPABASE_ANON_KEY)
