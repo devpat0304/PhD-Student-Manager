@@ -66,12 +66,7 @@ export function SignupForm({ className, ...props }) {
       alert("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
       return;
     }
-    //console.log("ROOT DIR:", process.cwd());
-    /*else{
-      console.log("URL:", process.env.NEXT_SUPABASE_URL);
-      console.log("ANON KEY:", process.env.NEXT_SUPABASE_ANON_KEY);
-      
-    }*/
+   
     try {
       await signupUser(formData, role);
       console.log("Form submitted:", { ...formData, role });

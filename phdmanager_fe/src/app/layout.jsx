@@ -28,6 +28,7 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
+  console.log("Hi!")
   return (
     <html lang="en">
       <body
@@ -42,7 +43,7 @@ export default function RootLayout({ children }) {
           <AppSidebar variant="inset" />
           <SidebarInset>
             <SiteHeader />
-            {console.log("Hi!")}
+            
             <div className="flex flex-1 flex-col">
               {children}
             </div>
