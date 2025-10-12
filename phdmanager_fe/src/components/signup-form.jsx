@@ -66,7 +66,7 @@ export function SignupForm({ className, ...props }) {
       alert("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
       return;
     }
-    
+   
     try {
       await signupUser(formData, role);
       console.log("Form submitted:", { ...formData, role });
