@@ -1,14 +1,11 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { AppSidebar } from "@/components/app-sidebar"
-import { ChartAreaInteractive } from "@/components/chart-area-interactive"
-import { DataTable } from "@/components/data-table"
-import { SectionCards } from "@/components/section-cards"
-import { SiteHeader } from "@/components/site-header"
-import {
-  SidebarInset,
-  SidebarProvider,
-} from "@/components/ui/sidebar"
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarInset } from "@/components/ui/sidebar";
+import { SiteHeader } from "@/components/site-header";
+
+import ClientRouteHandler from "@/components/routing/clientroutehandler";
 
 import data from "./dashboard/data.json"
 
@@ -28,11 +25,13 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
+  console.log("Hi!")
   return (
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <ClientRouteHandler>{children}</ClientRouteHandler>
         <SidebarProvider
           style={{
             "--sidebar-width": "calc(var(--spacing) * 72)",
@@ -42,7 +41,7 @@ export default function RootLayout({ children }) {
           <AppSidebar variant="inset" />
           <SidebarInset>
             <SiteHeader />
-            {console.log("Hi!")}
+            
             <div className="flex flex-1 flex-col">
               {children}
             </div>

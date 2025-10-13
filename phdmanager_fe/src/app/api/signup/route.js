@@ -1,10 +1,20 @@
-import { signup } from "@/backend/Service/userAuth.js"
-
+import { signup } from "@/backend/repositories/authRepository.js"
+import { NextResponse } from 'next/server';
 export async function POST(request) {
     //receive post request from /api
     const body = await request.json();
+    //deconstruct body
+    const {email, password}=body
+    if(!email || !password)
+    {
+        return NextResponse.json({error:"Email and password are required"})
+    }
+    else
+    {
     //call signup and wait for the response from db
-    const user=await signup(body)
+    const user=await signup(email, password)
+    }
+    
     //based on response return success or failure
-    return new Response(JSON.stringify({ received: body }), { status: 201 });
+    return NextResponse.json({ received: body }, { status: 201 });
 }

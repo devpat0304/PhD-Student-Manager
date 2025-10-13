@@ -66,7 +66,7 @@ export function SignupForm({ className, ...props }) {
       alert("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
       return;
     }
-    
+   
     try {
       await signupUser(formData, role);
       console.log("Form submitted:", { ...formData, role });
@@ -198,6 +198,13 @@ export function SignupForm({ className, ...props }) {
               Already have an account?{" "}
               <Link href="/login" className="underline underline-offset-4">
                 Log in
+              </Link>
+            </div>
+            <div className="mt-2 text-center text-sm">
+              <Link href="/dashboard" className="w-full">
+                <Button variant="ghost" className="w-full cursor-pointer" size="sm">
+                  View Demo Dashboard
+                </Button>
               </Link>
             </div>
           </form>
