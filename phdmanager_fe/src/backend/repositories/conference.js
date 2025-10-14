@@ -9,8 +9,8 @@ export async function getConferences() {
     return data;
 }
 
-export async function getConferenceByName(name) {
-    const {data, error} = await supabase.from(`${schema}.conferences`).select('*').eq('Name', name).single();
+export async function getConferenceByName(Name) {
+    const {data, error} = await supabase.from(`${schema}.conferences`).select('*').eq('Name', Name).single();
     if (error) throw error;
     return data;
 }
