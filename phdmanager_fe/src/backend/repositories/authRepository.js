@@ -18,6 +18,10 @@ export async function signInWithPassword(email, password){
         password: password
     })
 
-    if(error) throw error;
+    if(error) {
+        console.log(error)
+        throw error;
+    }
+        
     return data;
 }
