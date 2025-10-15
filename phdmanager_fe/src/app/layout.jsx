@@ -25,7 +25,8 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  console.log("Hi!")
+  console.log("Hi!");
+  console.log("This is a test push!");
   return (
     <html lang="en">
       <body
