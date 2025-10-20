@@ -30,7 +30,10 @@ jobs:
       - name: Build project
         run: |
           cd phdmanager_fe
+          NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }} \
+          NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }} \
           npm run build
+
 
       - name: Deploy to Vercel
         run: |
@@ -55,10 +58,11 @@ jobs:
           else
             vercel --confirm --token=$VERCEL_TOKEN --env ENVIRONMENT=$ENV --force
           fi
-
-    env:
-        VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-        # VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-        # VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        env:
+            VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+            NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            # VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+            # VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  #
+  #
