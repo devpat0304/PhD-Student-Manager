@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,32 +8,44 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
+import { addPaper } from "@/backend/repositories/docRepository.js"
 export default function Page() {
   const [papers, setPapers] = useState([]);
 
   const [newPaper, setNewPaper] = useState({
     title: "",
     conference: "",
-    submissionDate: "",
+    submissiondate: "",
     deadline: "",
     status: "",
     authors: "",
     abstract: ""
   });
-
-  const handleSubmitPaper = (e) => {
+  
+  const[today, setToday] = useState("");
+  useEffect(()=>{
+    setToday(new Date().toLocaleDateString());
+  },[]);
+  const handleSubmitPaper = async (e) => {
     e.preventDefault();
     const paper = {
       id: papers.length + 1,
       ...newPaper,
-      submittedAt: new Date().toLocaleDateString()
+      submissiondate: today
     };
-    setPapers([...papers, paper]);
+    const {success, error}=await addPaper(paper);
+    if(!success)
+    {
+      alert(error.message)
+    }
+    else
+    {
+      setPapers([...papers, paper]);
+    }
     setNewPaper({
       title: "",
       conference: "",
-      submissionDate: "",
+      submissiondate: "",
       deadline: "",
       status: "",
       authors: "",
