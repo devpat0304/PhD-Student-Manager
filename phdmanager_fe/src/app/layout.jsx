@@ -33,7 +33,7 @@ export default function RootLayout({ children }) {
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ClientRouteHandler>{children}</ClientRouteHandler>
-        <SidebarProvider
+        {/* <SidebarProvider
           style={{
             "--sidebar-width": "calc(var(--spacing) * 72)",
             "--header-height": "calc(var(--spacing) * 12)",
@@ -47,7 +47,7 @@ export default function RootLayout({ children }) {
               {children}
             </div>
           </SidebarInset>
-        </SidebarProvider>
+        </SidebarProvider> */}
       </body>
     </html>
   );
