@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import {getWorkItems, addWorkItem, updateWorkItem,deleteWorkItem} from "@/backend/repositories/workitems.js";
+
 import {
   closestCorners,
   DndContext,
@@ -49,6 +51,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
 
 const columns = [
   {
@@ -286,6 +289,18 @@ function KanbanColumn({ column, tasks, onAddTask }) {
       </CardContent>
     </Card>
   );
+}
+
+function mapDDtoUI(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    assignee: row.assignee_name,
+    status: row.status,
+    dueDate: row.due_date ?? "",
+    priority: row.priority ?? "medium",
+    tags: Array.isArray(row.tags) ? row.tags : [],
+  };
 }
 
 export default function Page() {
