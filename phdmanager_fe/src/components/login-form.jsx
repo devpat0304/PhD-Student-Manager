@@ -13,6 +13,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { loginUser } from "@/app/api/auth.js"
+import { signInWithPassword } from "@/backend/repositories/authRepository.js"
+import { supabase } from "@/supabase/superBaseClient";
 
 export function LoginForm({className, ...props}) {
   const [formData, setFormData] = useState({
@@ -33,18 +35,28 @@ export function LoginForm({className, ...props}) {
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-    
+    if(formData.email=="" || formData.password=="")
+    {
+      return NextResponse.json({error:"Email and password are required"})
+    }
     if (!validateUTAEmail()) {
       alert("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
       return;
     }
     
-    try {
-      await loginUser(formData);
-      console.log("Login submitted:", { ...formData, rememberMe });
-    } catch (error) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: formData.email,
+      password: formData.password
+    });
+    console.log("Login submitted:", { ...formData, rememberMe });
+    
+    if (error) {
       console.error("Error:", error);
       alert("Login failed. Please check your credentials.");
+      return NextResponse.json({error: error.message})
+    }
+    else{
+      return NextResponse.json({ received: data }, { status: 200 });   
     }
   };
 

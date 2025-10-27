@@ -23,22 +23,3 @@ export async function signupUser({name , email, password},role)
         console.log("Successful Signup:",response)
 }
 
-export async function loginUser({email, password})
-{
-    const message=await fetch("/api/login",{
-        method: "POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({
-            "email":email,
-            "password":password
-        })
-
-    });
-        if(!message.ok)
-        {
-            throw new Error("Failed Login")
-        }
-        //response from backend
-        const response=await message.json();
-        console.log("Successful Login:",response)
-}
