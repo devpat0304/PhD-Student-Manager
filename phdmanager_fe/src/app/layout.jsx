@@ -25,29 +25,12 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  console.log("Hi!");
-  console.log("This is a test push!");
   return (
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ClientRouteHandler>{children}</ClientRouteHandler>
-        {/* <SidebarProvider
-          style={{
-            "--sidebar-width": "calc(var(--spacing) * 72)",
-            "--header-height": "calc(var(--spacing) * 12)",
-          }}
-        >
-          <AppSidebar variant="inset" />
-          <SidebarInset>
-            <SiteHeader />
-            
-            <div className="flex flex-1 flex-col">
-              {children}
-            </div>
-          </SidebarInset>
-        </SidebarProvider> */}
       </body>
     </html>
   );
