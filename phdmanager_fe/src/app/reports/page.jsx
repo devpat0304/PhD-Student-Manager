@@ -1,15 +1,61 @@
 "use client";
-import { useState } from "react";
+import React, {useState, useEffect, useCallback} from 'react';
+import { supabase } from '@/supabase/superBaseClient.js';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {useDropzone} from 'react-dropzone';
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { IconCloudUpload } from "@tabler/icons-react";
 
 export default function Page() {
+    const [session, setSession] = useState(null)
+
+  useEffect(() => {
+  const getSession = async () => {
+      const { data } = await supabase.auth.getSession()
+      setSession(data.session)
+  }
+  getSession()
+  }, [])
+
+  const[files, setFiles]= useState([])
+  const onDrop= useCallback(acceptedFiles => {
+      setFiles(prev => [...prev, ...acceptedFiles]);//append new files
+      console.log("Added "+ acceptedFiles.map(f=> f.name).join(", "));
+  },[])
+  const removeFile=(filename)=> {
+      //goes through current array of files and only keeps those that don't have the same name as the one we want to remove
+      setFiles(prev=>prev.filter(file=>file.name !==filename)); 
+  }
+  const uploadFiles= async(filesToUpload)=>{
+      if(!session){
+          console.log("No session yet")
+          alert("Login first")
+          return
+      }
+      for(const file of filesToUpload){
+          const formData=new FormData()
+          formData.append("file", file)
+
+          const response = await fetch("/api/reports",{
+              method: "POST",
+              headers: {
+                  authorization: `Bearer ${session.access_token}`
+              },
+              body: formData,
+          })
+
+          const data=await response.json()
+          console.log("Upload Response: ", data)
+      }
+  }
+  //getting necessary event handlers to apply to containers
+  const {getRootProps, getInputProps, isDragActive}= useDropzone({onDrop})
   const [reports, setReports] = useState([]);
 
   const [newReport, setNewReport] = useState({
@@ -153,8 +199,8 @@ export default function Page() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="submit" className="space-y-4">
-          <Card>
+        <TabsContent value="submit" className="space-y-4 flex flex-row gap-4">
+          <Card className="w-1/2">
             <CardHeader>
               <CardTitle>Submit New Report</CardTitle>
               <CardDescription>Add a new report to track its progress</CardDescription>
@@ -249,10 +295,45 @@ export default function Page() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full">Add Report</Button>
+                <Button type="submit" className="w-full cursor-pointer">Add Report</Button>
               </form>
             </CardContent>
           </Card>
+          <div className="w-1/2 space-y-4 h-full">
+            <div className="flex justify-end">
+              <Button className="cursor-pointer" variant="default" onClick={(e)=>{
+                  e.stopPropagation();
+                  uploadFiles(files);
+                }}
+              >
+                Upload
+              </Button>
+            </div>
+            <Card {...getRootProps()} className="border-dashed border-2 border-gray-300 p-6 text-center flex items-center justify-center" >
+              <input {...getInputProps()}/>
+              <CardContent>
+                <IconCloudUpload size={48} className="mx-auto mb-4 text-gray-400"/>
+                  {isDragActive ? (
+                  <p>Drop the files here</p> ) :
+                  (<p>Drop your files here, or click <i className='font-bold'>Upload</i> to select files</p>
+
+                  )}
+                  <div className="mt-4 space-y-2">
+                      {files.map(file => (
+                      <Card key={file.name} className="p-3 flex justify-between items-center">
+                          <span>{file.name} ({file.size} bytes)</span>
+                          <Button variant="outline" size="sm" onClick={(e) =>{ 
+                              e.stopPropagation();
+                              removeFile(file.name)}
+                          }>
+                          Remove
+                          </Button>
+                      </Card>
+                      ))}
+                  </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="types" className="space-y-4">
