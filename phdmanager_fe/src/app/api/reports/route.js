@@ -1,4 +1,8 @@
-import { getReports } from "@/backend/reports" 
+import { 
+  getReports,
+  createReport
+} from "@/backend/reports" 
+import { NextResponse } from "next/server"
 
 export async function GET(request) {
   console.log('API GET called, env schema:', process.env.NEXT_PUBLIC_ENV_SCHEMA)
@@ -14,5 +18,18 @@ export async function GET(request) {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
     })
+  }
+}
+
+export async function POST(request) {
+  try {
+    const response = await createReport(request);
+    return response;
+  } catch (error) {
+    console.error('API error:', error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' }
+    });
   }
 }
