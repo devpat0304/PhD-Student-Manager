@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import {getWorkItems, addWorkItem, updateWorkItem,deleteWorkItem} from "@/backend/repositories/workitems.js";
+import { useState, useEffect, useCallback } from "react";
+import { getWorkItems, addWorkItem, updateWorkItem } from "@/backend/repositories/workitems.js";
+import { getidfromname, getsession} from "@/backend/helper.js";
 
 import {
   closestCorners,
@@ -130,13 +131,28 @@ const priorityStyles = {
   low: { label: "Low", variant: "secondary" },
 };
 
-function buildInitialTasksByColumn() {
+function buildEmptyBoard() {
   return columns.reduce((accumulator, column) => {
-    accumulator[column.id] = defaultTasks
-      .filter((task) => task.status === column.id)
-      .map((task) => ({ ...task }));
+    accumulator[column.id] = [];
     return accumulator;
   }, {});
+}
+
+function buildTasksByColumnFromList(tasks) {
+  const board = buildEmptyBoard();
+
+  tasks.forEach((task) => {
+    const targetColumn = board[task.status] ? task.status : columns[0].id;
+    board[targetColumn].push({ ...task });
+  });
+
+  return board;
+}
+
+function buildInitialTasksByColumn() {
+  return buildTasksByColumnFromList(
+    defaultTasks.map((task) => ({ ...task, dbId: task.dbId ?? null }))
+  );
 }
 
 function getInitialFormValues(status = columns[0].id) {
@@ -292,8 +308,11 @@ function KanbanColumn({ column, tasks, onAddTask }) {
 }
 
 function mapDDtoUI(row) {
+  // Normalize a DB row into the UI task shape.
+  // Use a string id for dnd-kit uniqueness; keep the DB id in `dbId`.
   return {
-    id: row.id,
+    id: `db-${row.id}`,
+    dbId: row.id,
     title: row.title,
     assignee: row.assignee_name,
     status: row.status,
@@ -303,8 +322,16 @@ function mapDDtoUI(row) {
   };
 }
 
+function logError(...args) {
+  if (process.env.NODE_ENV !== "production") {
+    console.error(...args);
+  }
+}
+
 export default function Page() {
   const [tasksByColumn, setTasksByColumn] = useState(() => buildInitialTasksByColumn());
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [formValues, setFormValues] = useState(() => getInitialFormValues());
   const [formError, setFormError] = useState("");
@@ -343,26 +370,87 @@ export default function Page() {
       return;
     }
 
-    const newTask = {
-      id: `T-${Date.now()}`,
+    const payloadTags = formValues.tags
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter((tag) => Boolean(tag));
+
+    // Create a temporary task in UI so user sees immediate feedback.
+    const tempId = `temp-${Date.now()}`;
+    const tempTask = {
+      id: tempId,
+      dbId: null,
       title: formValues.title.trim(),
       assignee: formValues.assignee.trim() || "Unassigned",
       status: formValues.status,
       dueDate: formValues.dueDate,
       priority: formValues.priority,
-      tags: formValues.tags
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter((tag) => Boolean(tag)),
+      tags: payloadTags,
+      _pending: true,
     };
 
     setTasksByColumn((previous) => ({
       ...previous,
-      [newTask.status]: [...(previous[newTask.status] ?? []), newTask],
+      [tempTask.status]: [...(previous[tempTask.status] ?? []), tempTask],
     }));
 
     handleOpenChange(false);
-  }
+
+    // Persist to backend
+    (async () => {
+      try {
+        // see if user is in session
+        const { data } = await getsession();
+        if (data) {
+          const session = data.session;
+          console.log(session?.user?.email ?? "No active user");
+        }
+
+        let name = null;
+        const isRealAssignee = tempTask.assignee && tempTask.assignee !== "Unassigned";
+
+        if (isRealAssignee) {
+          const { data: id } = await getidfromname(tempTask.assignee);
+          name = id;
+        }
+        const workItem = {
+          title: tempTask.title,
+          assigneeId: name,
+          status: tempTask.status,
+          due_date: tempTask.dueDate || null,
+          priority: tempTask.priority,
+          tags: Array.isArray(tempTask.tags) ? tempTask.tags : [],
+        };
+ 
+        const result = await addWorkItem(workItem);
+        if (!result || !result.success) {
+          throw result?.error || new Error("Failed to add work item");
+        }
+
+        const created = result.data;
+        const uiTask = mapDDtoUI(created);
+
+        // Replace temp task with persisted task
+        setTasksByColumn((previous) => {
+          const col = previous[uiTask.status] ?? [];
+          return {
+            ...previous,
+            [uiTask.status]: col.map((t) => (t.id === tempId ? uiTask : t)),
+          };
+        });
+      } catch (err) {
+          logError("Error creating work item:", err);
+          // Remove temp task and notify user (here we simply log; could surface UI error)
+          setTasksByColumn((previous) => {
+            const col = previous[formValues.status] ?? [];
+            return {
+              ...previous,
+              [formValues.status]: col.filter((t) => t.id !== tempId),
+            };
+          });
+        }
+      })();
+    }
 
   function handleDragEnd(event) {
     const { active, over } = event;
@@ -392,6 +480,10 @@ export default function Page() {
     if (!targetColumnId) {
       return;
     }
+
+    // capture the task object before mutating state so we can persist status change
+    const existingSourceTasks = tasksByColumn[sourceColumnId] ?? [];
+    const taskToMove = existingSourceTasks.find((t) => t.id === activeId);
 
     setTasksByColumn((previous) => {
       const sourceTasks = previous[sourceColumnId] ?? [];
@@ -454,7 +546,53 @@ export default function Page() {
         [targetColumnId]: nextTargetTasks,
       };
     });
+
+    // Persist status change if this task is backed by the DB
+    if (taskToMove?.dbId) {
+      (async () => {
+        try {
+          await updateWorkItem(taskToMove.dbId, { status: targetColumnId });
+        } catch (err) {
+          logError("Error updating work item status:", err);
+          // Optionally: revert UI change or mark as failed; omitted for brevity
+        }
+      })();
+    }
   }
+
+  // Fetch work items on mount
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    setLoadError(null);
+
+    (async () => {
+      try {
+        const result = await getWorkItems();
+        if (!mounted) return;
+
+        if (!result || !result.success) {
+          setLoadError(result?.error || new Error("Failed to load work items"));
+          setLoading(false);
+          return;
+        }
+
+        const rows = result.data ?? [];
+        const mapped = rows.map(mapDDtoUI);
+        setTasksByColumn(buildTasksByColumnFromList(mapped));
+        setLoading(false);
+      } catch (err) {
+        if (!mounted) return;
+        logError("Error fetching work items:", err);
+        setLoadError(err);
+        setLoading(false);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   return (
     <Dialog open={dialogOpen} onOpenChange={handleOpenChange}>

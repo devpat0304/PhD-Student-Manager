@@ -1,4 +1,7 @@
 import { supabase } from "@/supabase/superBaseClient";
+import { logError } from "@/backend/helper";
+
+
 
 export async function getWorkItems() {
     try {
@@ -7,14 +10,14 @@ export async function getWorkItems() {
             .select("*");
 
         if (error) {
-            console.error("Error fetching work items:", error);
+            logError("Error fetching work items:", error);
             return { success: false, error };
         }
 
         return { success: true, data };
 
     } catch (error) {
-        console.error("Error fetching work items:", error);
+        logError("Error fetching work items:", error);
         return { success: false, error };
     }
 }
@@ -23,18 +26,27 @@ export async function addWorkItem(workItem) {
     try {
         const { data, error } = await supabase
             .from("work_items")
-            .insert([workItem])
+            .insert([ 
+                {
+                    title: workItem.title,
+                    assignee_id: workItem.assigneeId ?? null,
+                    status: workItem.status,
+                    due_date: workItem.dueDate || null,
+                    priority: workItem.priority,
+                    tags: workItem.tags ?? [],
+                }
+            ])
             .select()
             .single();
 
         if (error) {
-            console.error("Error adding work item:", error);
+            logError("Error adding work item:", error);
             return { success: false, error };
         }
 
         return { success: true, data };
     } catch (error) {
-        console.error("Error adding work item:", error);
+        logError("Error adding work item:", error);
         return { success: false, error };
     }
 }
@@ -42,20 +54,20 @@ export async function addWorkItem(workItem) {
 export async function updateWorkItem(id, updatedWorkItem) {
     try {
         const { data, error } = await supabase
-            .from("work_items")
+            .from("Work_Items")
             .update(updatedWorkItem)
             .eq("id", id)
             .select()
             .single();
 
         if (error) {
-            console.error("Error updating work item:", error);
+            logError("Error updating work item:", error);
             return { success: false, error };
         }
 
         return { success: true, data };
     } catch (error) {
-        console.error("Error updating work item:", error);
+        logError("Error updating work item:", error);
         return { success: false, error };
     }
 }
@@ -63,18 +75,19 @@ export async function updateWorkItem(id, updatedWorkItem) {
 export async function deleteWorkItem(id) {
     try {
         const { data, error } = await supabase
-            .from("work_items")
+            .from("Work_Items")
             .delete()
             .eq("id", id)
             .select()
             .single();
         if (error) {
-            console.error("Error deleting work item:", error);
+            logError("Error deleting work item:", error);
             return { success: false, error };
         }
         return { success: true, data };
     } catch (error) {
-        console.error("Error deleting work item:", error);
+        logError("Error deleting work item:", error);
         return { success: false, error };
     }
 }
+
