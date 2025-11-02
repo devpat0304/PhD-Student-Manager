@@ -1,8 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
-import { getReports } from "@/backend/reports" 
+import { getReports, createReport } from "@/backend/reports" 
 import { NextResponse } from "next/server"
 import { supabase } from '../../../supabase/superBaseClient'
-export async function GET() {
+
+
+export async function GET(request) {
+  console.log('API GET called, env schema:', process.env.NEXT_PUBLIC_ENV_SCHEMA)
   try {
     const reports = await getReports()
     return NextResponse.json(reports, {status: 200});
