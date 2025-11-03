@@ -1,8 +1,9 @@
-import {supabase} from '../../supabase/superBaseClient';
+import {createClient} from '../../supabase/superBaseClient';
 
 //supabase returns a dictionary containing fields for user and error
 export async function signup(email, password) {
     
+    const supabase = await createClient();
     const {data, error} = await supabase.auth.signUp({
         email,
         password,
@@ -13,6 +14,7 @@ export async function signup(email, password) {
 }
 
 export async function signInWithPassword(email, password){
+    const supabase = await createClient();
     const {data,error} = await supabase.auth.signInWithPassword({
         email: email,
         password: password
@@ -29,11 +31,13 @@ export async function signInWithPassword(email, password){
 
 
 export async function logout() {
+    const supabase = await createClient();
     const {error} = await supabase.auth.signOut();
     if (error) throw error;
 }
 
 export async function getUser() {
+    const supabase = await createClient();
     const {data, error} = await supabase.auth.getUser();
     if (error) throw error;
     return data?.user;

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getWorkItems, addWorkItem, updateWorkItem } from "@/backend/repositories/workitems.js";
-import { getidfromname, getsession} from "@/backend/helper.js";
+import { fetchWorkItems, createWorkItem, updateWorkItem, deleteWorkItem } from "../api/work_items";
+
 
 import {
   closestCorners,
@@ -322,11 +322,7 @@ function mapDDtoUI(row) {
   };
 }
 
-function logError(...args) {
-  if (process.env.NODE_ENV !== "production") {
-    console.error(...args);
-  }
-}
+
 
 export default function Page() {
   const [tasksByColumn, setTasksByColumn] = useState(() => buildInitialTasksByColumn());
@@ -400,29 +396,19 @@ export default function Page() {
     (async () => {
       try {
         // see if user is in session
-        const { data } = await getsession();
-        if (data) {
-          const session = data.session;
-          console.log(session?.user?.email ?? "No active user");
-        }
+        
 
-        let name = null;
-        const isRealAssignee = tempTask.assignee && tempTask.assignee !== "Unassigned";
-
-        if (isRealAssignee) {
-          const { data: id } = await getidfromname(tempTask.assignee);
-          name = id;
-        }
+        
         const workItem = {
           title: tempTask.title,
-          assigneeId: name,
+          assigneeId: tempTask.assignee || null,
           status: tempTask.status,
           due_date: tempTask.dueDate || null,
           priority: tempTask.priority,
           tags: Array.isArray(tempTask.tags) ? tempTask.tags : [],
         };
  
-        const result = await addWorkItem(workItem);
+        const result = await createWorkItem(workItem);
         if (!result || !result.success) {
           throw result?.error || new Error("Failed to add work item");
         }
@@ -439,7 +425,7 @@ export default function Page() {
           };
         });
       } catch (err) {
-          logError("Error creating work item:", err);
+          console.log("Error creating work item:", err);
           // Remove temp task and notify user (here we simply log; could surface UI error)
           setTasksByColumn((previous) => {
             const col = previous[formValues.status] ?? [];
@@ -553,7 +539,7 @@ export default function Page() {
         try {
           await updateWorkItem(taskToMove.dbId, { status: targetColumnId });
         } catch (err) {
-          logError("Error updating work item status:", err);
+          console.log("Error updating work item status:", err);
           // Optionally: revert UI change or mark as failed; omitted for brevity
         }
       })();
@@ -568,7 +554,7 @@ export default function Page() {
 
     (async () => {
       try {
-        const result = await getWorkItems();
+        const result = await fetchWorkItems();
         if (!mounted) return;
 
         if (!result || !result.success) {
@@ -583,7 +569,7 @@ export default function Page() {
         setLoading(false);
       } catch (err) {
         if (!mounted) return;
-        logError("Error fetching work items:", err);
+        console.log("Error fetching work items:", err);
         setLoadError(err);
         setLoading(false);
       }

@@ -4,6 +4,7 @@ export async function signupUser({name , email, password},role)
 {
     const message=await fetch("/api/signup",{
         method: "POST",
+        credentials: "include",
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
             "name":name,
@@ -27,6 +28,7 @@ export async function loginUser({email, password})
 {
     const message=await fetch("/api/login",{
         method: "POST",
+        credentials: "include",
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
             "email":email,
