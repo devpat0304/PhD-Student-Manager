@@ -1,0 +1,3 @@
+# Ignore local Dockerfile for development
+Dockerfile.local
+docker-compose.local.yaml
