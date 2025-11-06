@@ -1,4 +1,5 @@
 import { supabase } from '../supabase/superBaseClient'
+import { uploadReport } from './repositories/docRepository';
 
 const schema = process.env.NEXT_PUBLIC_ENV_SCHEMA ?? 'public'
 
