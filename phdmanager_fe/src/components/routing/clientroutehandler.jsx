@@ -9,11 +9,12 @@ import { SiteHeader } from "@/components/site-header";
 
 export default function ClientRouteHandler({ children }) {
   const pathname = usePathname();
-  const isLandingPage = pathname === "/";
-  const isLoginPage = pathname === "/login";
-  const isSignupPage = pathname === "/signup";
 
-  if (isLandingPage || isLoginPage || isSignupPage) {
+  // Pages without sidebar/header (auth pages)
+  const authPages = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
+  const isAuthPage = authPages.includes(pathname);
+
+  if (isAuthPage) {
     return children;
   }
 

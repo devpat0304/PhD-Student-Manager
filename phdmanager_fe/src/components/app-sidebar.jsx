@@ -34,13 +34,9 @@ import {
 } from "@/components/ui/sidebar"
 import { Icon } from "lucide-react"
 import Link from "next/link"
+import { supabase } from "@/supabase/superBaseClient"
 
 const data = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
   navMain: [
     {
       title: "Dashboard",
@@ -166,6 +162,35 @@ const data = {
 export function AppSidebar({
   ...props
 }) {
+  const [user, setUser] = React.useState({
+    name: "Loading...",
+    email: "",
+  });
+
+  React.useEffect(() => {
+    async function fetchUser() {
+      const { data: { user: supabaseUser } } = await supabase.auth.getUser();
+
+      if (supabaseUser) {
+        // Extract name from email (part before @)
+        const emailUsername = supabaseUser.email?.split('@')[0] || "User";
+        // Format name: capitalize first letter and replace dots/underscores with spaces
+        const formattedName = emailUsername
+          .replace(/[._]/g, ' ')
+          .split(' ')
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' ');
+
+        setUser({
+          name: supabaseUser.user_metadata?.name || formattedName,
+          email: supabaseUser.email || "",
+        });
+      }
+    }
+
+    fetchUser();
+  }, []);
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
@@ -187,7 +212,7 @@ export function AppSidebar({
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser user={user} />
       </SidebarFooter>
     </Sidebar>
   );

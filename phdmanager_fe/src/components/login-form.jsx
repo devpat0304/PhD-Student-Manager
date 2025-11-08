@@ -12,51 +12,47 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { loginUser } from "@/app/api/auth.js"
-import { signInWithPassword } from "@/backend/repositories/authRepository.js"
-import { supabase } from "@/supabase/superBaseClient";
-
+import { loginUser } from "@/app/api/auth";
+import { validateUTAEmail } from "@/lib/utils";
 export function LoginForm({className, ...props}) {
   const [formData, setFormData] = useState({
       email: "",
       password: ""
     });
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    console.log(name, value);
     setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const validateUTAEmail = () => {
-    return formData.email.endsWith('@uta.edu') || formData.email.endsWith('@mavs.uta.edu');
   };
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if(formData.email=="" || formData.password=="")
-    {
-      return NextResponse.json({error:"Email and password are required"})
-    }
-    if (!validateUTAEmail()) {
-      alert("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
-      return;
-    }
-    
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: formData.email,
-      password: formData.password
-    });
-    console.log("Login submitted:", { ...formData, rememberMe });
-    
-    if (error) {
-      console.error("Error:", error);
-      alert("Login failed. Please check your credentials.");
-      return NextResponse.json({error: error.message})
-    }
-    else{
-      return NextResponse.json({ received: data }, { status: 200 });   
+    setError("");
+    setIsLoading(true);
+
+    try {
+      if (formData.email === "" || formData.password === "") {
+        setError("Email and password are required");
+        return;
+      }
+      if (!validateUTAEmail(formData.email)) {
+        setError("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
+        return;
+      }
+
+      // Call the login API route
+      const response = await loginUser(formData.email, formData.password, rememberMe);
+
+      // Success - redirect to dashboard
+      window.location.href = '/dashboard';
+    } catch (error) {
+      // Error handling - the error message is already formatted from the API
+      setError(error.message || "Login failed. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -72,6 +68,11 @@ export function LoginForm({className, ...props}) {
         <CardContent>
           <form onSubmit={handleFormSubmit}>
             <div className="flex flex-col gap-6">
+              {error && (
+                <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
               <div className="grid gap-3">
                 <Label htmlFor="email">UTA Email</Label>
                 <Input 
@@ -102,10 +103,10 @@ export function LoginForm({className, ...props}) {
                   type="password" 
                   value={formData.password}
                   onChange={handleChange}
-                  required 
+                  required
                 />
               </div>
-              
+
               <div className="flex items-center space-x-2">
                 <input
                   type="checkbox"
@@ -120,11 +121,8 @@ export function LoginForm({className, ...props}) {
               </div>
 
               <div className="flex flex-col gap-3">
-                <Button type="submit" className="w-full">
-                  Login
-                </Button>
-                <Button variant="outline" className="w-full" type="button">
-                  Login with Google
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? "Logging in..." : "Login"}
                 </Button>
               </div>
             </div>
