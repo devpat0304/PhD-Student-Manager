@@ -1,12 +1,21 @@
 import {createClient} from '../../supabase/superBaseClient';
 
 //supabase returns a dictionary containing fields for user and error
-export async function signup(email, password) {
+export async function signup(email, password, full_name, role, program, research_interests)
+ {
     
     const supabase = await createClient();
     const {data, error} = await supabase.auth.signUp({
         email,
         password,
+        options: {
+            data: {
+                full_name,
+                role,
+                program,
+                research_interests
+            }
+        }
     });
 
     if (error) throw error;

@@ -7,7 +7,7 @@ export async function signupUser({name , email, password},role)
         credentials: "include",
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
-            "name":name,
+            "full_name":name,
             "email":email,
             "password":password,
             "role":role
