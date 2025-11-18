@@ -5,7 +5,7 @@ import { supabase } from '../../../supabase/superBaseClient'
 
 
 export async function GET(request) {
-  console.log('API GET called, env schema:', process.env.NEXT_PUBLIC_ENV_SCHEMA)
+  console.log('API GET called, env schema:', process.env.ENV_SCHEMA)
   try {
     const reports = await getReports()
     return NextResponse.json(reports, {status: 200});
@@ -33,8 +33,8 @@ export async function POST(request){
 
   //Create a client that uses this user’s access token
   const supabaseForUser = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_ANON_KEY,
     {
       global: { headers: { Authorization: `Bearer ${token}` } },
     }
