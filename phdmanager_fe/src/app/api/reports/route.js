@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(request) {
-  console.log('API GET called, env schema:', process.env.ENV_SCHEMA)
+  console.log('API GET called, env schema:', process.env.NEXT_PUBLIC_ENV_SCHEMA)
   try {
     const reports = await getReports()
     return NextResponse.json(reports, {status: 200});
