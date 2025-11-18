@@ -3,6 +3,8 @@ import { getReports, createReport } from "@/backend/reports"
 import { NextResponse } from "next/server"
 import { supabase } from '../../../supabase/superBaseClient'
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET(request) {
   console.log('API GET called, env schema:', process.env.ENV_SCHEMA)
