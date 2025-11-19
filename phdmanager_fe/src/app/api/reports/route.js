@@ -1,10 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import { getReports, createReport } from "@/backend/reports" 
 import { NextResponse } from "next/server"
-import { supabase } from '../../../supabase/superBaseClient'
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+);
 
 export async function GET(request) {
   console.log('API GET called, env schema:', process.env.NEXT_PUBLIC_ENV_SCHEMA)
