@@ -3,9 +3,9 @@ import { uploadReport } from './repositories/docRepository';
 
 const schema = process.env.NEXT_PUBLIC_ENV_SCHEMA ?? 'public'
 
-export const supabase = createClient(); // NO await
 
 export async function getReports() {  
+    const supabase = await createClient();
     console.log('Getting reports from schema:', schema);
     const { data, error } = await supabase.from('reports').select('*');  // Remove schema prefix
     if (error) throw error;
@@ -13,6 +13,7 @@ export async function getReports() {
 }
 
 export async function createReport(request) {
+    const supabase = await createClient();
     const { data, error } = await supabase.from('reports').insert(request.body);
     if (error) throw error;
     return data;
