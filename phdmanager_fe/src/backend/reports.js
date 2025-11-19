@@ -3,7 +3,7 @@ import { uploadReport } from './repositories/docRepository';
 
 const schema = process.env.NEXT_PUBLIC_ENV_SCHEMA ?? 'public'
 
-const supabase = await createClient();
+export const supabase = createClient(); // NO await
 
 export async function getReports() {  
     console.log('Getting reports from schema:', schema);
