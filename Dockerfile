@@ -2,16 +2,26 @@
 
 # ---------- Base stage ----------
 FROM node:20-alpine AS base
-WORKDIR /app
 
-# Install system deps
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+
+# Add non-root user
+RUN addgroup --system --gid 1001 nodejs \
+ && adduser --system --uid 1001 nextjs
+
+# Install OS dependencies
 RUN apk add --no-cache libc6-compat
 
 # ---------- Dependencies stage ----------
 FROM base AS deps
 
-# Copy package files
-COPY phdmanager_fe/package.json phdmanager_fe/yarn.lock* ./ 
+WORKDIR /app
+
+# Copy package files from your app
+COPY phdmanager_fe/package.json phdmanager_fe/yarn.lock* phdmanager_fe/package-lock.json* ./
 
 # Install dependencies
 RUN if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
@@ -22,42 +32,40 @@ RUN if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
 # ---------- Builder stage ----------
 FROM base AS builder
 
-# Copy installed deps
+WORKDIR /app
+
+# Copy installed dependencies
 COPY --from=deps /app/node_modules ./node_modules
 
 # Copy source code
-COPY phdmanager_fe/ .
+COPY phdmanager_fe/ ./
+
+# Set build-time env vars (adjust if needed)
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 # Build Next.js app
-RUN if [ -f yarn.lock ]; then yarn run build; \
+RUN if [ -f yarn.lock ]; then yarn build; \
     elif [ -f package-lock.json ]; then npm run build; \
-    else echo "Lockfile not found." && exit 1; \
     fi
 
 # ---------- Runner stage ----------
-FROM node:20-alpine AS runner
+FROM base AS runner
+
 WORKDIR /app
 
-# Set production env
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV HOSTNAME=0.0.0.0
-
-# Non-root user
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-# Copy app and dependencies
-COPY --from=builder /app/node_modules ./node_modules
+# Copy production build
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json ./package.json
 
-# Expose port
-EXPOSE 3000
-
 # Use non-root user
 USER nextjs
 
+# Expose port
+EXPOSE 3000
+
 # Start Next.js server
-CMD ["npx", "next", "start", "-p", "3000"]
+CMD ["node", ".next/standalone/server.js"]
