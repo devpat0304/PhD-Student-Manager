@@ -1,39 +1,48 @@
-# Stage 1: Install dependencies
-FROM node:20-alpine AS deps
+# ---------- Base image ----------
+FROM node:20-alpine AS base
+
+# Create app directory
 WORKDIR /app
 
-# Install necessary Alpine packages
-RUN apk add --no-cache libc6-compat
+# Install any OS dependencies
+RUN apk add --no-cache libc6-compat bash
 
-# Copy package files
-COPY phdmanager_fe/package.json phdmanager_fe/yarn.lock* ./
+# ---------- Install dependencies ----------
+FROM base AS deps
 
-# Install dependencies
-RUN if [ -f yarn.lock ]; then yarn install --frozen-lockfile; \
-    elif [ -f package-lock.json ]; then npm ci; \
-    else echo "Lockfile not found." && exit 1; \
-    fi
+# Copy package.json and package-lock.json
+COPY phdmanager_fe/package.json ./ 
+COPY phdmanager_fe/package-lock.json ./ 
 
-# Stage 2: Build app
-FROM node:20-alpine AS builder
-WORKDIR /app
+# Install npm dependencies
+RUN npm ci
 
+# ---------- Build stage ----------
+FROM base AS builder
+
+# Copy node_modules from deps
 COPY --from=deps /app/node_modules ./node_modules
+
+# Copy frontend source code
 COPY phdmanager_fe/ ./
 
-# Force Webpack build (no Turbopack)
-RUN npx next build --no-turbo
+# Build Next.js app
+RUN npm run build
 
-# Stage 3: Production image
-FROM node:20-alpine AS runner
-WORKDIR /app
+# ---------- Production image ----------
+FROM base AS prod
 
-# Only copy necessary files
+# Set NODE_ENV to production
+ENV NODE_ENV=production
+
+# Copy built frontend and node_modules
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
 
+# Expose default Next.js port
 EXPOSE 3000
 
-CMD ["npx", "next", "start"]
+# Start the app
+CMD ["npm", "start"]
