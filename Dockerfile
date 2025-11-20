@@ -24,10 +24,11 @@ WORKDIR /app
 COPY phdmanager_fe/package.json phdmanager_fe/yarn.lock* phdmanager_fe/package-lock.json* ./
 
 # Install dependencies
-RUN if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-    elif [ -f package-lock.json ]; then npm ci; \
-    else echo "Lockfile not found." && exit 1; \
+# Build Next.js app with Webpack (safer in Docker)
+RUN if [ -f yarn.lock ]; then yarn build --webpack; \
+    elif [ -f package-lock.json ]; then npm run build -- --webpack; \
     fi
+
 
 # ---------- Builder stage ----------
 FROM base AS builder
