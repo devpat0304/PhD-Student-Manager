@@ -5,6 +5,8 @@ export async function middleware(req) {
   const res = NextResponse.next()
 
   const supabase = createServerClient(
+    // These must be PUBLIC!! Do NOT use process.env here
+    // Next automatically injects NEXT_PUBLIC_* into client & middleware
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
@@ -26,34 +28,21 @@ export async function middleware(req) {
     data: { session },
   } = await supabase.auth.getSession()
 
-  // Define public routes (accessible without authentication)
+  // Public routes
   const publicRoutes = ['/', '/login', '/signup', '/forgot-password', '/reset-password']
   const isPublicRoute = publicRoutes.includes(req.nextUrl.pathname)
 
-  // If user is NOT authenticated and trying to access protected route
   if (!session && !isPublicRoute) {
-    const redirectUrl = new URL('/login', req.url)
-    return NextResponse.redirect(redirectUrl)
+    return NextResponse.redirect(new URL('/login', req.url))
   }
 
-  // If user IS authenticated and trying to access auth pages, redirect to dashboard
-  if (session && (req.nextUrl.pathname === '/login' || req.nextUrl.pathname === '/signup')) {
-    const redirectUrl = new URL('/dashboard', req.url)
-    return NextResponse.redirect(redirectUrl)
+  if (session && ['/login', '/signup'].includes(req.nextUrl.pathname)) {
+    return NextResponse.redirect(new URL('/dashboard', req.url))
   }
 
   return res
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
-  ],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 }
