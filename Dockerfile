@@ -2,13 +2,13 @@
 
 # ---------- Base stage ----------
 FROM node:20-alpine AS base
+WORKDIR /app
+RUN apk add --no-cache libc6-compat
 
 # ---------- Dependencies stage ----------
 FROM base AS deps
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
 
-# Copy package files from your Next.js app
+# Copy package files
 COPY phdmanager_fe/package.json phdmanager_fe/yarn.lock* phdmanager_fe/package-lock.json* phdmanager_fe/pnpm-lock.yaml* phdmanager_fe/.npmrc* ./
 
 # Install dependencies based on lockfile
@@ -21,9 +21,8 @@ RUN \
 
 # ---------- Builder stage ----------
 FROM base AS builder
-WORKDIR /app
 
-# Build-time environment
+# Build-time env
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
@@ -46,24 +45,23 @@ RUN \
 # ---------- Runner stage ----------
 FROM node:20-alpine AS runner
 WORKDIR /app
-
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Create non-root user
-RUN addgroup --system --gid 1001 nodejs \
- && adduser --system --uid 1001 nextjs
+# Add non-root user
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nextjs
 
-# Copy built output
-COPY --from=builder /app/.next ./.next
+# Copy Next.js standalone output including server.js
+COPY --from=builder /app/.next/standalone/ ./
+# Copy static assets
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/package.json ./package.json
+# Copy .next folder (needed for app router)
+COPY --from=builder /app/.next/static ./.next/static
 
 USER nextjs
-
 EXPOSE 3000
 
-# Start the Next.js server
-# Use next start if server.js doesn't exist
-CMD ["npx", "next", "start", "-p", "3000"]
+# Run the standalone server
+CMD ["node", "server.js"]
