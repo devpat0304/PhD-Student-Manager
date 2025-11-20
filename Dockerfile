@@ -48,25 +48,21 @@ RUN \
 FROM base AS runner
 WORKDIR /app
 
-# Default environment, Dokploy can override at runtime
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Non-root user for security
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Copy Next.js standalone output for smaller image
-COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
+# Copy standalone output (important!)
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+# Copy static assets
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# Use non-root user
 USER nextjs
 
-# Expose the port
 EXPOSE 3000
 
-# Start the Next.js server (standalone mode)
 CMD ["node", "server.js"]
+
