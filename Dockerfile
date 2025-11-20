@@ -1,48 +1,68 @@
-# ---------- Base image ----------
+# syntax=docker.io/docker/dockerfile:1
+
+# ---------- Base stage ----------
 FROM node:20-alpine AS base
 
-# Create app directory
+# ---------- Dependencies stage ----------
+FROM base AS deps
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Install any OS dependencies
-RUN apk add --no-cache libc6-compat bash
+# Copy package files from your Next.js app folder
+COPY phdmanager_fe/package.json phdmanager_fe/yarn.lock* phdmanager_fe/package-lock.json* phdmanager_fe/pnpm-lock.yaml* phdmanager_fe/.npmrc* ./
 
-# ---------- Install dependencies ----------
-FROM base AS deps
+# Install dependencies based on the lockfile
+RUN \
+  if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
+  elif [ -f package-lock.json ]; then npm ci; \
+  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm i --frozen-lockfile; \
+  else echo "Lockfile not found." && exit 1; \
+  fi
 
-# Copy package.json and package-lock.json
-COPY phdmanager_fe/package.json ./ 
-COPY phdmanager_fe/package-lock.json ./ 
-
-# Install npm dependencies
-RUN npm ci
-
-# ---------- Build stage ----------
+  
+# ---------- Builder stage ----------
 FROM base AS builder
+WORKDIR /app
 
-# Copy node_modules from deps
+# Make build-time env available
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+# Copy installed dependencies
 COPY --from=deps /app/node_modules ./node_modules
 
-# Copy frontend source code
-COPY phdmanager_fe/ ./
+# Copy your Next.js app source
+COPY phdmanager_fe/ .
 
-# Build Next.js app
-RUN npm run build
+# Build the Next.js app
+RUN \
+  if [ -f yarn.lock ]; then yarn run build; \
+  elif [ -f package-lock.json ]; then npm run build; \
+  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm run build; \
+  else echo "Lockfile not found." && exit 1; \
+  fi
 
-# ---------- Production image ----------
-FROM base AS prod
+# ---------- Runner stage ----------
+FROM base AS runner
+WORKDIR /app
 
-# Set NODE_ENV to production
 ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 
-# Copy built frontend and node_modules
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
 
-# Expose default Next.js port
+# Copy standalone output (important!)
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+# Copy static assets
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+
+USER nextjs
+
 EXPOSE 3000
 
-# Start the app
-CMD ["npm", "start"]
+CMD ["node", "server.js"]
+
