@@ -5,8 +5,6 @@ export async function middleware(req) {
   const res = NextResponse.next()
 
   const supabase = createServerClient(
-    // These must be PUBLIC!! Do NOT use process.env here
-    // Next automatically injects NEXT_PUBLIC_* into client & middleware
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
@@ -15,10 +13,10 @@ export async function middleware(req) {
           return req.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => req.cookies.set(name, value))
-          cookiesToSet.forEach(({ name, value, options }) =>
+          cookiesToSet.forEach(({ name, value, options }) => {
+            // Only set the cookie on the response (THIS WORKS)
             res.cookies.set(name, value, options)
-          )
+          })
         },
       },
     }
