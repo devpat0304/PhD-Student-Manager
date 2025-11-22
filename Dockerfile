@@ -1,57 +1,55 @@
-# syntax=docker.io/docker/dockerfile:1
-
-# ---------- Base stage ----------
+# ---------- Base Stage ----------
 FROM node:20-alpine AS base
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# ---------- Dependencies stage ----------
+# Install any OS deps (optional)
+RUN apk add --no-cache libc6-compat
+
+# ---------- Dependencies Stage ----------
 FROM base AS deps
+COPY package*.json ./
+# Install dependencies (yarn or npm)
+RUN npm install
 
-# Copy only package files
-COPY phdmanager_fe/package.json phdmanager_fe/package-lock.json* ./
-
-# Install npm dependencies
-RUN npm ci
-
-# ---------- Builder stage ----------
+# ---------- Builder Stage ----------
 FROM base AS builder
 WORKDIR /app
 
-# Copy node_modules from deps
+# Copy installed node_modules from deps
 COPY --from=deps /app/node_modules ./node_modules
 
-# Copy app source
-COPY phdmanager_fe/ .
-
-# Build Next.js app (standalone)
+# Accept build-time arguments
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
-ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 
+# Make them available as environment variables
+ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+
+# Copy the source code
+COPY . .
+
+# Build the app
 RUN npm run build
 
-# ---------- Runner stage ----------
+# ---------- Runner Stage ----------
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
+# Create a non-root user
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
-# Non-root user
-RUN addgroup --system --gid 1001 nodejs \
- && adduser --system --uid 1001 nextjs
-
-# Copy standalone build output
+# Copy built app and node_modules
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/package.json ./package.json
+COPY --from=deps /app/node_modules ./node_modules
 
+# Switch to non-root user
 USER nextjs
+
+# Expose default port
 EXPOSE 3000
 
-# Start the app
+# Command to run
 CMD ["node", "server.js"]
