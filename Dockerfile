@@ -9,18 +9,18 @@ RUN apk add --no-cache libc6-compat
 FROM base AS deps
 WORKDIR /app
 
-# Copy only frontend package files
+# Copy only package files from the frontend
 COPY phdmanager_fe/package.json ./package.json
 COPY phdmanager_fe/package-lock.json ./package-lock.json
 
-# Install dependencies
+# Install only production dependencies (optional: add --production if you don't need dev deps)
 RUN npm install
 
 # ---------- Builder Stage ----------
 FROM base AS builder
 WORKDIR /app
 
-# Copy installed node_modules from deps
+# Copy node_modules from deps stage
 COPY --from=deps /app/node_modules ./node_modules
 
 # Build-time arguments for Supabase
@@ -44,16 +44,15 @@ WORKDIR /app
 # Non-root user for security
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
-# Copy built app and static files
+# Copy built standalone app and static files
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
-COPY --from=deps /app/node_modules ./node_modules
 
 # Switch to non-root user
 USER nextjs
 
-# Expose port
+# Expose the port
 EXPOSE 3000
 
 # Run the app
