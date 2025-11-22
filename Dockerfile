@@ -9,8 +9,9 @@ RUN apk add --no-cache libc6-compat
 FROM base AS deps
 WORKDIR /app
 
-# Copy only package.json / package-lock.json from the Next.js frontend
-COPY phdmanager_fe/package*.json ./
+# Copy only frontend package files
+COPY phdmanager_fe/package.json ./package.json
+COPY phdmanager_fe/package-lock.json ./package-lock.json
 
 # Install dependencies
 RUN npm install
