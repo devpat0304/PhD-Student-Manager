@@ -1,4 +1,5 @@
 # ---------- Base Stage ----------
+    # Use official Node.js 20 Alpine image as the base
 FROM node:20-alpine AS base
 WORKDIR /app
 
