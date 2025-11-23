@@ -26,9 +26,7 @@ ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
 ENV NEXT_DISABLE_TURBOPACK=1
 
 # Copy source
-COPY phdmanager_fe/src/app ./app
-COPY phdmanager_fe/public ./public
-
+COPY phdmanager_fe/ .
 
 # Build Next.js (force Webpack)
 RUN NEXT_DISABLE_TURBOPACK=1 npm run build
