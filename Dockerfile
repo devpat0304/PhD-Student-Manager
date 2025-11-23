@@ -28,8 +28,8 @@ ENV NEXT_DISABLE_TURBOPACK=1
 # Copy source
 COPY phdmanager_fe/ .
 
-# Build Next.js (Webpack, not Turbopack)
-RUN npm run build
+# Build Next.js (force Webpack)
+RUN NEXT_DISABLE_TURBOPACK=1 npm run build
 
 # ---------- Runtime ----------
 FROM node:20-alpine AS runner
