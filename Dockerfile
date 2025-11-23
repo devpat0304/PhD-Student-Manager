@@ -25,6 +25,9 @@ ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
 # Copy source
 COPY phdmanager_fe/ .
 
+# --- DISABLE TURBOPACK for CI build ---
+ENV NEXT_DISABLE_TURBOPACK=1
+
 # Build Next.js
 RUN npm run build
 
