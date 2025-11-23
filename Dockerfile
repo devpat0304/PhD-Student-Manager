@@ -7,7 +7,7 @@ RUN apk add --no-cache libc6-compat
 FROM base AS deps
 WORKDIR /app
 COPY phdmanager_fe/package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci
 
 # ---------- Build ----------
 FROM base AS build
