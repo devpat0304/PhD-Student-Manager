@@ -1,60 +1,49 @@
-# ---------- Base Stage ----------
-    # Use official Node.js 20 Alpine image as the base
+# ---------- Base ----------
 FROM node:20-alpine AS base
 WORKDIR /app
-
-# Optional OS dependencies
 RUN apk add --no-cache libc6-compat
 
-# ---------- Dependencies Stage ----------
+# ---------- Install Dependencies ----------
 FROM base AS deps
 WORKDIR /app
+COPY phdmanager_fe/package*.json ./
+RUN npm ci --omit=dev
 
-# Copy only package files from the frontend
-COPY phdmanager_fe/package.json ./package.json
-COPY phdmanager_fe/package-lock.json ./package-lock.json
-
-# Install only production dependencies (optional: add --production if you don't need dev deps)
-RUN npm install
-
-# ---------- Builder Stage ----------
-FROM base AS builder
+# ---------- Build ----------
+FROM base AS build
 WORKDIR /app
 
-# Copy node_modules from deps stage
+# Copy installed deps
 COPY --from=deps /app/node_modules ./node_modules
 
-# Build-time arguments for Supabase
+# Build args for env (required for static generation)
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-# Make them available as environment variables
 ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
 
-# Copy frontend source code
+# Copy source
 COPY phdmanager_fe/ .
 
-# Build the Next.js app
+# Build Next.js
 RUN npm run build
 
-# ---------- Runner Stage ----------
+# ---------- Runtime ----------
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Non-root user for security
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+# Use non-root for security
+RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
 
-# Copy built standalone app and static files
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-COPY --from=builder /app/public ./public
+# Copy standalone output only
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
 
-# Switch to non-root user
+# Fix file permissions
+RUN chown -R nextjs:nodejs /app
+
 USER nextjs
 
-# Expose the port
 EXPOSE 3000
-
-# Run the app
 CMD ["node", "server.js"]
