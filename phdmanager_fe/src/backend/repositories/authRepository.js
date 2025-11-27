@@ -1,4 +1,4 @@
-import {createClient} from '../../supabase/superBaseClient';
+import {createClient} from "@/supabase/serverClient";
 
 //supabase returns a dictionary containing fields for user and error
 export async function signup(email, password, full_name, role, program, research_interests)

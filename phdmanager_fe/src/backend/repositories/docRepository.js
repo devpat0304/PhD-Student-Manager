@@ -1,5 +1,5 @@
 
-import {supabase} from '../../supabase/superBaseClient';
+import {supabase} from "@/supabase/serverClient";
 
 export async function uploadReport(pdf) {
     /*bucketPath="public/Reports/"
