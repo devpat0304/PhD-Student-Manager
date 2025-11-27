@@ -73,4 +73,3 @@ export function StudentViewForm ({
     </div>
   );
 }
-
