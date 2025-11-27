@@ -377,7 +377,7 @@ export default function Page() {
       id: tempId,
       dbId: null,
       title: formValues.title.trim(),
-      assignee: formValues.assignee.trim() || "Unassigned",
+      assignee: formValues.assignee.trim() || null,
       status: formValues.status,
       dueDate: formValues.dueDate,
       priority: formValues.priority,
@@ -401,7 +401,7 @@ export default function Page() {
         
         const workItem = {
           title: tempTask.title,
-          assigneeId: tempTask.assignee || null,
+          assigneeName: tempTask.assignee || null,
           status: tempTask.status,
           due_date: tempTask.dueDate || null,
           priority: tempTask.priority,
@@ -409,12 +409,7 @@ export default function Page() {
         };
  
         const result = await createWorkItem(workItem);
-        if (!result || !result.success) {
-          throw result?.error || new Error("Failed to add work item");
-        }
-
-        const created = result.data;
-        const uiTask = mapDDtoUI(created);
+        const uiTask = mapDDtoUI(result);
 
         // Replace temp task with persisted task
         setTasksByColumn((previous) => {
@@ -557,14 +552,13 @@ export default function Page() {
         const result = await fetchWorkItems();
         if (!mounted) return;
 
-        if (!result || !result.success) {
-          setLoadError(result?.error || new Error("Failed to load work items"));
-          setLoading(false);
-          return;
-        }
+        // if (!result || !result.success) {
+        //   setLoadError(result?.error || new Error("Failed to load work items"));
+        //   setLoading(false);
+        //   return;
+        // }
 
-        const rows = result.data ?? [];
-        const mapped = rows.map(mapDDtoUI);
+        const mapped = Array.isArray(result.data) ? result.data.map(mapDDtoUI) : [];
         setTasksByColumn(buildTasksByColumnFromList(mapped));
         setLoading(false);
       } catch (err) {

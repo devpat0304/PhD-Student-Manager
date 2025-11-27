@@ -1,5 +1,5 @@
 
-import { createClient } from "@/supabase/superBaseClient";
+import { createClient } from "@/supabase/serverClient";
 
 
 export async function getWorkItems() {
@@ -25,16 +25,42 @@ export async function getWorkItems() {
 export async function addWorkItem(workItem) {
     try {
         const supabase = await createClient();
+
+        const {
+            data: { user },
+            error: userError,
+        } = await supabase.auth.getUser();
+
+        if (userError || !user) throw userError ?? new Error("No user");
+
+        let assigneeId = null;
+
+        if (workItem.assigneeName) {
+            const { data: profile, error: profileError } = await supabase
+                .from("profiles")
+                .select("id")
+                .eq("full_name", workItem.assigneeName) 
+                .single();
+
+            if (profileError) {
+                throw new Error("Assignee not found");
+            }
+
+            assigneeId = profile.id;
+        } else {
+            assigneeId = user.id; // default to current user
+        }
         const { data, error } = await supabase
             .from("work_items")
             .insert([ 
                 {
                     title: workItem.title,
-                    assignee_id: workItem.assigneeId ?? null,
+                    assignee_id: workItem.assigneeId ?? assigneeId,
                     status: workItem.status,
                     due_date: workItem.dueDate || null,
                     priority: workItem.priority,
                     tags: workItem.tags ?? [],
+                    assignee_name: workItem.assigneeName || null
                 }
             ])
             .select()
