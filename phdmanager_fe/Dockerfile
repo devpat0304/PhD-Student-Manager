@@ -10,13 +10,13 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 # Copy only dependency files first (better caching)
-COPY phdmanager_fe/package*.json ./
+COPY package*.json ./
 
 # Install dependencies
 RUN npm ci
 
 # Copy all app files
-COPY phdmanager_fe/ ./
+COPY . .
 
 # Build Next.js production build
 RUN npm run build
