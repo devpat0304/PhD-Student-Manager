@@ -1,19 +1,26 @@
-FROM node:20-alpine
-
-# Set working directory
+FROM node:20-alpine AS builder
 WORKDIR /app
 
-# Copy dependency files first (better caching)
-COPY package.json package-lock.json ./
-
-# Install dependencies
+# Copy dependency definitions
+COPY package*.json ./
 RUN npm ci
 
-# Copy the rest of the project
+# Copy all files
 COPY . .
 
-# Expose Next.js default port
+# Build Next.js production build
+RUN npm run build
+
+# Production image
+FROM node:20-alpine AS runner
+WORKDIR /app
+
+# Copy built output + production dependencies
+COPY --from=builder /app ./
+RUN npm prune --production   # optional optimization
+
+# Expose port
 EXPOSE 3000
 
-# Default command for dev mode
-CMD ["npm", "run", "dev"]
+# Start Next.js in production mode
+CMD ["npm", "run", "start"]
