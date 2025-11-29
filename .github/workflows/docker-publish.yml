@@ -21,8 +21,8 @@ jobs:
       - name: Build and Push Image
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ./Dockerfile
+          context: ./phdmanager_fe
+          file: ./phdmanager_fe/Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/phdmanager:latest
           build-args: |
