@@ -21,10 +21,11 @@ jobs:
       - name: Build and Push Image
         uses: docker/build-push-action@v6
         with:
-          context: ./phdmanager_fe
+          context: .
           file: ./phdmanager_fe/Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/phdmanager:latest
           build-args: |
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+ 
