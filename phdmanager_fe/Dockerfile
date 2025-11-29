@@ -1,34 +1,38 @@
+# ---------- Build Stage ----------
 FROM node:20-alpine AS builder
 WORKDIR /app
 
-# Accept build args
+# Build args
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-# Make them available to the build
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-# Copy dependency definitions
-COPY package*.json ./
+# Copy dependency files
+COPY phmanager_fe/package*.json ./
 RUN npm ci
 
-# Copy all files
-COPY . .
+# Copy full project
+COPY phmanager_fe/ .
 
-# Build Next.js production build
+# Build Next.js
 RUN npm run build
 
-# Production image
+# ---------- Runner Stage ----------
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Copy built output + production dependencies
-COPY --from=builder /app ./
-RUN npm prune --production   # optional optimization
+# Copy standalone server output
+COPY --from=builder /app/.next/standalone ./
 
-# Expose port
+# Copy static assets
+COPY --from=builder /app/.next/static ./public/_next/static
+
+# Copy public directory
+COPY --from=builder /app/public ./public
+
+# Expose public port
 EXPOSE 3000
 
-# Start Next.js in production mode
-CMD ["node", ".next/standalone/server.js"]
+# Run Next.js standalone server
+CMD ["node", "server.js"]
