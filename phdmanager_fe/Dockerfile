@@ -31,4 +31,4 @@ RUN npm prune --production   # optional optimization
 EXPOSE 3000
 
 # Start Next.js in production mode
-CMD ["npm", "run", "start"]
+CMD ["node", ".next/standalone/server.js"]
