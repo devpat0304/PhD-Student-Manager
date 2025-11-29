@@ -5,29 +5,33 @@ WORKDIR /app
 # Accept build args for Supabase
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-# Copy dependency files first
+# Copy dependency files first (better caching)
 COPY package*.json ./
 
 # Install dependencies
 RUN npm ci
 
-# Copy all app files
+# Copy the rest of the app
 COPY . ./
 
-# Build Next.js
+# Build Next.js production build
 RUN npm run build
 
 # ---------- Runner Stage ----------
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Copy standalone output
+# Copy built output from builder
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./public/_next/static
 COPY --from=builder /app/public ./public
 
+# Expose port
 EXPOSE 3000
+
+# Start Next.js standalone server
 CMD ["node", "server.js"]
