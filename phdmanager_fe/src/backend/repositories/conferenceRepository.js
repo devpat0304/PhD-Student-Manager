@@ -1,6 +1,6 @@
 import {supabase} from '../../supabase/superBaseClient';
 
-const schema = process.env.NEXT_PUBLIC_ENV_SCHEMA || 'public';
+const schema = process.env.ENV_SCHEMA || 'public';
 
 export async function getConferences() {
     console.log('Getting conferences from schema:', schema);
