@@ -12,20 +12,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and Push Image
+      - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
-          context: ./phdmanager_fe
+          context: .
           file: ./phdmanager_fe/Dockerfile
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/phdmanager:latest
+          tags: ${{ secrets.DOCKER_USERNAME }}/phdmanager:latest
           build-args: |
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
  
