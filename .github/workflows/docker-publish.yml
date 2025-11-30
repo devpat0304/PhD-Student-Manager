@@ -18,9 +18,10 @@ jobs:
           context: .
           file: ./phdmanager_fe/Dockerfile
           push: true
-          tags: ${{ secrets.DOCKER_USERNAME }}/phdmanager:latest
+          tags: jayray03/phdmanager:latest   # <- replace with your Docker Hub username
           build-args: |
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
+
  
