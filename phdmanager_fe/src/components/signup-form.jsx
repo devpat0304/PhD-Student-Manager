@@ -86,7 +86,7 @@ export function SignupForm({ className, ...props }) {
         password: formData.password,
         options: {
           data: {
-            name: formData.name,
+            full_name: formData.name,
             role: role,
             program: formData.program,
             researchInterests: formData.researchInterests,
