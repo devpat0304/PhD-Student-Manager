@@ -10,7 +10,7 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 # Copy dependency definitions first (better caching)
-COPY phdmanager_fe/package*.json ./
+COPY package*.json ./
 
 # Install dependencies
 RUN npm install
