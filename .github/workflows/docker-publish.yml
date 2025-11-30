@@ -23,7 +23,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./phdmanager_fe
-          file: ./Dockerfile
+          file: ./phdmanager_fe/Dockerfile
           push: true
           tags: jayray03/phdmanager:latest
           build-args: |
