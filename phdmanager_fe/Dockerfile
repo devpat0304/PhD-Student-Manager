@@ -16,7 +16,7 @@ COPY phdmanager_fe/package*.json ./
 RUN npm install
 
 # Copy all app files
-COPY phdmanager_fe/ ./
+COPY . ./
 
 # Build Next.js production build
 RUN npm run build
