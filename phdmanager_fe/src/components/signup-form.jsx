@@ -79,20 +79,38 @@ export function SignupForm({ className, ...props }) {
         setError("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
         return;
       }
+      
+
 
       // Signup with Supabase
-      const { data, error: signupError } = await supabase.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          data: {
-            name: formData.name,
-            role: role,
-            program: formData.program,
-            researchInterests: formData.researchInterests,
-          }
-        }
-      });
+// Inside handleFormSubmit, before calling supabase.auth.signUp
+const safeName = formData.name?.trim() || "Unnamed";
+
+console.log("Sending signup payload:", {
+  email: formData.email,
+  password: formData.password,
+  user_metadata: {
+    name: formData.name,
+    role: role,
+    program: formData.program,
+    researchInterests: formData.researchInterests,
+  },
+});
+
+
+const { data, error: signupError } = await supabase.auth.signUp({
+  email: formData.email,
+  password: formData.password,
+  options: {
+    data: {
+      full_name: safeName,
+      role: role || "student",
+      program: formData.program || "",
+      researchInterests: formData.researchInterests || "",
+    },
+  },
+});
+
 
       if (signupError) {
         // Provide specific error messages
