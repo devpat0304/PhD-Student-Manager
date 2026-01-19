@@ -1,4 +1,4 @@
-import {supabase} from '../../supabase/superBaseClient';
+import {supabase} from '@/supabase/superBaseClient';
 
 const schema = process.env.ENV_SCHEMA || 'public';
 
