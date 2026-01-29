@@ -45,7 +45,7 @@ async function deleteWorkItem(id) {
 
 export async function PUT(request, { params }) {
     try {
-        const { id } = params;
+        const { id } = await params;
         const updatedWorkItem = await request.json();
         const result = await updateWorkItem(id, updatedWorkItem);
         if (result.success) {
@@ -60,7 +60,7 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
     try {
-        const { id } = params;
+        const { id } = await params;
         const result = await deleteWorkItem(id);
         if (result.success) {
             return NextResponse.json(result.data, { status: 200 });
