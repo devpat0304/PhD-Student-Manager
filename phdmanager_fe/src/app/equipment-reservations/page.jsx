@@ -296,6 +296,7 @@ export default function Page() {
 
       setReservations([...reservations, confirmedReservation]);
       setPendingReservation(null);
+      setSelectedLabMates([]); // Clear lab mates selection after confirmation
       alert("Reservation confirmed!");
     } catch (error) {
       console.error("Error saving reservation:", error);

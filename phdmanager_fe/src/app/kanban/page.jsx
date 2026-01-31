@@ -216,15 +216,17 @@ function TaskCard({ task, columnId, index, onEdit, onDelete }) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`border-border/60 hover:border-primary/40 focus-within:border-primary/40 focus-within:shadow-md rounded-lg border bg-card/50 p-4 shadow-sm transition ${
-        isDragging ? "border-primary/60 shadow-lg" : ""
+      {...attributes}
+      {...listeners}
+      className={`border-border/60 hover:border-primary/40 focus-within:border-primary/40 focus-within:shadow-md rounded-lg border bg-card/50 p-4 shadow-sm transition-all duration-200 cursor-grab active:cursor-grabbing select-none ${
+        isDragging ? "border-primary/60 shadow-xl opacity-90 scale-[1.02] rotate-1" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex-1" {...attributes} {...listeners}>
+        <div className="flex-1">
           <p className="text-sm font-medium leading-tight">{task.title}</p>
         </div>
-        <div className="flex gap-1 items-center">
+        <div className="flex gap-1 items-center" onPointerDown={(e) => e.stopPropagation()}>
           <Badge variant={priority.variant} className="uppercase tracking-wide">
             {priority.label}
           </Badge>
@@ -233,7 +235,7 @@ function TaskCard({ task, columnId, index, onEdit, onDelete }) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6"
+                className="h-6 w-6 cursor-pointer"
                 onClick={(e) => e.stopPropagation()}
               >
                 <MoreVertical className="h-4 w-4" />
@@ -263,7 +265,7 @@ function TaskCard({ task, columnId, index, onEdit, onDelete }) {
           </DropdownMenu>
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" {...attributes} {...listeners}>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {dueDateLabel ? <span>Due {dueDateLabel}</span> : <span>No due date</span>}
         {(task.assignees?.length > 0 || task.assignee) && (
           <>
@@ -283,7 +285,7 @@ function TaskCard({ task, columnId, index, onEdit, onDelete }) {
         )}
       </div>
       {task.tags?.length ? (
-        <div className="mt-3 flex flex-wrap gap-2" {...attributes} {...listeners}>
+        <div className="mt-3 flex flex-wrap gap-2">
           {task.tags.map((tag) => (
             <Badge key={tag} variant="outline" className="text-[11px]">
               {tag}
@@ -1008,63 +1010,6 @@ export default function Page() {
           </DialogFooter>
         </form>
       </DialogContent>
-
-      {/* Task Detail View Modal */}
-      <Dialog open={taskDetailOpen} onOpenChange={setTaskDetailOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{selectedTask?.title || "Task Details"}</DialogTitle>
-          </DialogHeader>
-          {selectedTask && (
-            <div className="space-y-4">
-              <div>
-                <Label className="font-semibold">Status</Label>
-                <p className="text-sm">{selectedTask.status}</p>
-              </div>
-              <div>
-                <Label className="font-semibold">Assignee</Label>
-                <p className="text-sm">{selectedTask.assignee || "Unassigned"}</p>
-              </div>
-              <div>
-                <Label className="font-semibold">Due Date</Label>
-                <p className="text-sm">{selectedTask.dueDate || "No due date"}</p>
-              </div>
-              <div>
-                <Label className="font-semibold">Priority</Label>
-                <p className="text-sm">{selectedTask.priority}</p>
-              </div>
-              {selectedTask.tags?.length > 0 && (
-                <div>
-                  <Label className="font-semibold">Tags</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedTask.tags.map((tag) => (
-                      <Badge key={tag} variant="outline">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <DialogFooter className="flex gap-2">
-                <DialogClose asChild>
-                  <Button type="button" variant="outline">
-                    Close
-                  </Button>
-                </DialogClose>
-                <Button
-                  variant="destructive"
-                  onClick={async () => {
-                    await handleDeleteTask(selectedTask);
-                    setTaskDetailOpen(false);
-                  }}
-                >
-                  Delete Task
-                </Button>
-              </DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </Dialog>
   );
 }

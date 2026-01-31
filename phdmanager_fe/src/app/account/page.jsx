@@ -49,15 +49,16 @@ export default function AccountPage() {
       const { data: { user } } = await supabase.auth.getUser();
 
       if (user) {
-        // Fetch role from profiles table (read-only)
+        // Fetch profile data including full_name and role
         const { data: profile } = await supabase
           .from("profiles")
-          .select("role")
+          .select("full_name, role")
           .eq("id", user.id)
           .single();
 
         const data = {
-          name: user.user_metadata?.name || "",
+          // Use full_name from profiles table (same source as sidebar)
+          name: profile?.full_name || user.user_metadata?.name || "",
           email: user.email || "",
           role: profile?.role || "", // Role from profiles table (read-only)
           program: user.user_metadata?.program || "",
@@ -89,7 +90,8 @@ export default function AccountPage() {
     setSaving(true);
 
     try {
-      const { error } = await supabase.auth.updateUser({
+      // Update auth user metadata
+      const { error: authError } = await supabase.auth.updateUser({
         data: {
           name: userData.name,
           // Role should NOT be editable by users
@@ -98,7 +100,21 @@ export default function AccountPage() {
         }
       });
 
-      if (error) throw error;
+      if (authError) throw authError;
+
+      // Also update profiles table so sidebar shows the correct name
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .update({ full_name: userData.name })
+          .eq("id", user.id);
+
+        if (profileError) {
+          console.error("Error updating profile name:", profileError);
+          // Don't throw - auth update succeeded, just log the profile error
+        }
+      }
 
       toast.success("Profile updated successfully!");
       setEditing(false);

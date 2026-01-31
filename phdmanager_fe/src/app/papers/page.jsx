@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useDropzone } from "react-dropzone";
 import { IconCloudUpload } from "@tabler/icons-react";
-import { FileText, Eye, Pencil, Trash2, MoreVertical } from "lucide-react";
+import { FileText, Eye, Pencil, Trash2, MoreVertical, Download } from "lucide-react";
 import { addPaper, getPapers, deletePaper, updatePaper } from "@/backend/repositories/docRepository.js";
 
 export default function Page() {
@@ -148,6 +148,49 @@ export default function Page() {
   const closePDFViewer = () => {
     setViewingPDF(null);
     setPdfUrl(null);
+  };
+
+  const deletePDF = async (fileName) => {
+    if (!session) return;
+
+    if (!confirm(`Are you sure you want to delete "${fileName}"?`)) return;
+
+    const filePath = `${session.user.id}/${fileName}`;
+    const { error } = await supabase.storage
+      .from("Papers")
+      .remove([filePath]);
+
+    if (error) {
+      console.error("Error deleting PDF:", error);
+      alert("Failed to delete file");
+      return;
+    }
+
+    await fetchUploadedPDFs(session.user.id);
+  };
+
+  const downloadPDF = async (fileName) => {
+    if (!session) return;
+
+    const filePath = `${session.user.id}/${fileName}`;
+    const { data, error } = await supabase.storage
+      .from("Papers")
+      .download(filePath);
+
+    if (error) {
+      console.error("Error downloading PDF:", error);
+      alert("Failed to download file");
+      return;
+    }
+
+    const url = URL.createObjectURL(data);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop });
@@ -367,26 +410,48 @@ export default function Page() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {uploadedPDFs.map((file) => (
-                    <Card key={file.name} className="hover:shadow-lg transition-shadow">
+                    <Card key={file.name} className="hover:shadow-lg transition-shadow relative">
                       <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
+                        <div className="absolute top-2 right-2">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => viewPDF(file.name)}>
+                                <Eye className="h-4 w-4 mr-2" />
+                                View
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => downloadPDF(file.name)}>
+                                <Download className="h-4 w-4 mr-2" />
+                                Download
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-destructive focus:text-destructive"
+                                onClick={() => deletePDF(file.name)}
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                        <div className="flex items-start gap-3 pr-8">
                           <FileText className="h-8 w-8 text-red-500 flex-shrink-0" />
                           <div className="flex-1 min-w-0">
                             <p className="font-medium truncate">{file.name}</p>
                             <p className="text-xs text-muted-foreground">
                               {new Date(file.created_at).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })}
                             </p>
+                            {file.metadata?.size && (
+                              <p className="text-xs text-muted-foreground">
+                                {(file.metadata.size / 1024).toFixed(1)} KB
+                              </p>
+                            )}
                           </div>
                         </div>
-                        <Button
-                          className="w-full mt-3"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => viewPDF(file.name)}
-                        >
-                          <Eye className="h-4 w-4 mr-2" />
-                          View PDF
-                        </Button>
                       </CardContent>
                     </Card>
                   ))}

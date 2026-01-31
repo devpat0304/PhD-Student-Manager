@@ -284,7 +284,6 @@ export default function Page() {
         endHour: end + 1,
         sharedWith: currentUserName ? [currentUserName, ...selectedLabMates].join(', ') : selectedLabMates.join(', ')
       });
-      setSelectedLabMates([]); // Reset lab mates selection for next reservation
     }
     setDragStart(null);
     setDragEnd(null);
@@ -313,6 +312,7 @@ export default function Page() {
 
       setReservations([...reservations, confirmedReservation]);
       setPendingReservation(null);
+      setSelectedLabMates([]); // Clear lab mates selection after confirmation
       alert("Server reservation confirmed!");
     } catch (error) {
       console.error("Error saving server reservation:", error);
