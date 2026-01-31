@@ -114,6 +114,32 @@ export default function AccountPage() {
           console.error("Error updating profile name:", profileError);
           // Don't throw - auth update succeeded, just log the profile error
         }
+
+        // If name changed, update all work items where this user is assigned
+        const oldName = originalData.name;
+        const newName = userData.name;
+        if (oldName && newName && oldName !== newName) {
+          // Find all work items where assignee_name contains the old name
+          const { data: workItems, error: fetchError } = await supabase
+            .from("work_items")
+            .select("id, assignee_name")
+            .ilike("assignee_name", `%${oldName}%`);
+
+          if (!fetchError && workItems && workItems.length > 0) {
+            // Update each work item, replacing old name with new name
+            for (const item of workItems) {
+              const updatedAssigneeName = item.assignee_name
+                .split(",")
+                .map((name) => name.trim() === oldName ? newName : name.trim())
+                .join(", ");
+
+              await supabase
+                .from("work_items")
+                .update({ assignee_name: updatedAssigneeName })
+                .eq("id", item.id);
+            }
+          }
+        }
       }
 
       toast.success("Profile updated successfully!");

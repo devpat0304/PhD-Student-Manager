@@ -381,6 +381,7 @@ function mapDDtoUI(row) {
     assignee: row.assignee_name, // Keep for backward compatibility
     status: row.status,
     dueDate: formatDueDate(row.due_date) ?? "",
+    rawDueDate: row.due_date || null, // Keep raw date for DB operations
     priority: row.priority ?? "medium",
     tags: Array.isArray(row.tags) ? row.tags : [],
   };
@@ -424,7 +425,7 @@ export default function Page() {
     setFormValues({
       title: task.title,
       assignees: assignees,
-      dueDate: task.dueDate || "",
+      dueDate: task.rawDueDate || "", // Use raw date for form (date input expects YYYY-MM-DD)
       status: task.status,
       priority: task.priority,
       tags: task.tags?.join(", ") || "",
@@ -531,7 +532,8 @@ export default function Page() {
         assignees: formValues.assignees,
         assignee: formValues.assignees.join(', ') || null, // For display compatibility
         status: formValues.status,
-        dueDate: formValues.dueDate,
+        dueDate: formatDueDate(formValues.dueDate) || "", // Formatted for display
+        rawDueDate: formValues.dueDate || null, // Raw date for DB operations
         priority: formValues.priority,
         tags: payloadTags,
       };
@@ -567,7 +569,7 @@ export default function Page() {
               status: updatedTask.status,
               title: updatedTask.title,
               assignee_name: updatedTask.assignees?.join(', ') || null,
-              due_date: updatedTask.dueDate || null,
+              due_date: updatedTask.rawDueDate || null, // Use raw date for DB
               priority: updatedTask.priority,
               tags: updatedTask.tags,
             };
@@ -590,6 +592,7 @@ export default function Page() {
       assignee: formValues.assignees.join(', ') || null, // For display compatibility
       status: formValues.status,
       dueDate: formatDueDate(formValues.dueDate) || "",
+      rawDueDate: formValues.dueDate || null, // Raw date for DB operations
       priority: formValues.priority,
       tags: payloadTags,
       _pending: true,
@@ -609,7 +612,7 @@ export default function Page() {
           title: tempTask.title,
           assignee_name: tempTask.assignees?.join(', ') || null,
           status: tempTask.status,
-          dueDate: formValues.dueDate || null,
+          due_date: formValues.dueDate || null, // Use raw date for DB
           priority: tempTask.priority,
           tags: Array.isArray(tempTask.tags) ? tempTask.tags : [],
         };
