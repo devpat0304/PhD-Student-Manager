@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { fetchWorkItems, createWorkItem, updateWorkItem, deleteWorkItem } from "../api/work_items";
+import { getLabStudents } from "@/backend/repositories/docRepository";
 
 import { supabase } from "@/supabase/superBaseClient";
 import {
@@ -21,10 +22,16 @@ import {
   sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, Pencil, Trash2, MoreVertical, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Card,
   CardAction,
@@ -156,7 +163,7 @@ function buildInitialTasksByColumn() {
 function getInitialFormValues(status = columns[0].id) {
   return {
     title: "",
-    assignee: "",
+    assignees: [], // Array of assignee names
     dueDate: "",
     status,
     priority: "medium",
@@ -180,7 +187,7 @@ function formatDueDate(value) {
   });
 }
 
-function TaskCard({ task, columnId, index, onTaskClick }) {
+function TaskCard({ task, columnId, index, onEdit, onDelete }) {
   const {
     attributes,
     listeners,
@@ -209,30 +216,74 @@ function TaskCard({ task, columnId, index, onTaskClick }) {
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
-      onClick={() => onTaskClick(task)}
-      className={`border-border/60 hover:border-primary/40 focus-within:border-primary/40 focus-within:shadow-md rounded-lg border bg-card/50 p-4 shadow-sm transition cursor-pointer ${
+      className={`border-border/60 hover:border-primary/40 focus-within:border-primary/40 focus-within:shadow-md rounded-lg border bg-card/50 p-4 shadow-sm transition ${
         isDragging ? "border-primary/60 shadow-lg" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="flex-1" {...attributes} {...listeners}>
           <p className="text-sm font-medium leading-tight">{task.title}</p>
         </div>
-        <Badge variant={priority.variant} className="uppercase tracking-wide">
-          {priority.label}
-        </Badge>
+        <div className="flex gap-1 items-center">
+          <Badge variant={priority.variant} className="uppercase tracking-wide">
+            {priority.label}
+          </Badge>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(task);
+                }}
+              >
+                <Pencil className="h-3 w-3 mr-2" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(task);
+                }}
+                className="text-destructive"
+              >
+                <Trash2 className="h-3 w-3 mr-2" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" {...attributes} {...listeners}>
         {dueDateLabel ? <span>Due {dueDateLabel}</span> : <span>No due date</span>}
-        <span>•</span>
-        <Badge variant="outline" className="text-[11px]">
-          {task.assignee}
-        </Badge>
+        {(task.assignees?.length > 0 || task.assignee) && (
+          <>
+            <span>•</span>
+            {task.assignees?.length > 0 ? (
+              task.assignees.map((name) => (
+                <Badge key={name} variant="outline" className="text-[11px]">
+                  {name}
+                </Badge>
+              ))
+            ) : task.assignee ? (
+              <Badge variant="outline" className="text-[11px]">
+                {task.assignee}
+              </Badge>
+            ) : null}
+          </>
+        )}
       </div>
       {task.tags?.length ? (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2" {...attributes} {...listeners}>
           {task.tags.map((tag) => (
             <Badge key={tag} variant="outline" className="text-[11px]">
               {tag}
@@ -244,7 +295,7 @@ function TaskCard({ task, columnId, index, onTaskClick }) {
   );
 }
 
-function KanbanColumn({ column, tasks, onAddTask, onTaskClick }) {
+function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
   const { setNodeRef, isOver } = useDroppable({
     id: column.id,
     data: {
@@ -291,7 +342,14 @@ function KanbanColumn({ column, tasks, onAddTask, onTaskClick }) {
           >
             {tasks.length ? (
               tasks.map((task, index) => (
-                <TaskCard key={task.id} task={task} columnId={column.id} index={index} onTaskClick={onTaskClick} />
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  columnId={column.id}
+                  index={index}
+                  onEdit={onEditTask}
+                  onDelete={onDeleteTask}
+                />
               ))
             ) : (
               <div className="border-border/50 text-muted-foreground mx-1 flex flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-muted/40 py-10 text-sm">
@@ -309,11 +367,16 @@ function KanbanColumn({ column, tasks, onAddTask, onTaskClick }) {
 function mapDDtoUI(row) {
   // Normalize a DB row into the UI task shape.
   // Use a string id for dnd-kit uniqueness; keep the DB id in `dbId`.
+  // Split assignee_name by comma if it contains multiple names
+  const assigneeNames = row.assignee_name
+    ? row.assignee_name.split(',').map(s => s.trim()).filter(Boolean)
+    : [];
   return {
     id: `db-${row.id}`,
     dbId: row.id,
     title: row.title,
-    assignee: row.assignee_name,
+    assignees: assigneeNames,
+    assignee: row.assignee_name, // Keep for backward compatibility
     status: row.status,
     dueDate: formatDueDate(row.due_date) ?? "",
     priority: row.priority ?? "medium",
@@ -323,16 +386,14 @@ function mapDDtoUI(row) {
 
 
 export default function Page() {
-  const [tasksByColumn, setTasksByColumn] = useState(() => buildInitialTasksByColumn());
-  const [loading, setLoading] = useState(false);
+  const [tasksByColumn, setTasksByColumn] = useState(() => buildEmptyBoard());
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
   const [formValues, setFormValues] = useState(() => getInitialFormValues());
   const [formError, setFormError] = useState("");
-  const [assigneeResults, setAssigneeResults] = useState([]);
-  const [showAssigneeDropdown, setShowAssigneeDropdown] = useState(false);
-  const [selectedTask, setSelectedTask] = useState(null);
-  const [taskDetailOpen, setTaskDetailOpen] = useState(false);
+  const [labStudents, setLabStudents] = useState([]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -344,12 +405,56 @@ export default function Page() {
     if (!nextOpen) {
       setFormValues(getInitialFormValues());
       setFormError("");
+      setEditingTask(null);
     }
   }
 
   function handleAddButtonClick(status) {
+    setEditingTask(null);
     setFormValues(getInitialFormValues(status));
     setFormError("");
+  }
+
+  function handleEditTask(task) {
+    setEditingTask(task);
+    // Convert single assignee to array, or use existing assignees array
+    const assignees = task.assignees || (task.assignee ? [task.assignee] : []);
+    setFormValues({
+      title: task.title,
+      assignees: assignees,
+      dueDate: task.dueDate || "",
+      status: task.status,
+      priority: task.priority,
+      tags: task.tags?.join(", ") || "",
+    });
+    setFormError("");
+    setDialogOpen(true);
+  }
+
+  function handleDeleteTask(task) {
+    if (!confirm("Are you sure you want to delete this task?")) {
+      return;
+    }
+
+    // Remove from UI immediately
+    setTasksByColumn((previous) => {
+      const col = previous[task.status] ?? [];
+      return {
+        ...previous,
+        [task.status]: col.filter((t) => t.id !== task.id),
+      };
+    });
+
+    // Delete from backend if it has a DB ID
+    if (task.dbId) {
+      (async () => {
+        try {
+          await deleteWorkItem(task.dbId);
+        } catch (err) {
+          console.log("Error deleting work item:", err);
+        }
+      })();
+    }
   }
 
   function handleInputChange(event) {
@@ -416,13 +521,71 @@ export default function Page() {
       .map((tag) => tag.trim())
       .filter((tag) => Boolean(tag));
 
-    // Create a temporary task in UI so user sees immediate feedback.
+    // EDIT MODE
+    if (editingTask) {
+      const updatedTask = {
+        ...editingTask,
+        title: formValues.title.trim(),
+        assignees: formValues.assignees,
+        assignee: formValues.assignees.join(', ') || null, // For display compatibility
+        status: formValues.status,
+        dueDate: formValues.dueDate,
+        priority: formValues.priority,
+        tags: payloadTags,
+      };
+
+      // Update UI immediately
+      setTasksByColumn((previous) => {
+        const oldCol = previous[editingTask.status] ?? [];
+        const newCol = previous[formValues.status] ?? [];
+
+        // If status changed, remove from old column and add to new
+        if (editingTask.status !== formValues.status) {
+          return {
+            ...previous,
+            [editingTask.status]: oldCol.filter((t) => t.id !== editingTask.id),
+            [formValues.status]: [...newCol, updatedTask],
+          };
+        }
+
+        // Same column, just update
+        return {
+          ...previous,
+          [formValues.status]: oldCol.map((t) => (t.id === editingTask.id ? updatedTask : t)),
+        };
+      });
+
+      handleOpenChange(false);
+
+      // Persist to backend
+      if (editingTask.dbId) {
+        (async () => {
+          try {
+            const workItem = {
+              status: updatedTask.status,
+              title: updatedTask.title,
+              assignee_name: updatedTask.assignees?.join(', ') || null,
+              due_date: updatedTask.dueDate || null,
+              priority: updatedTask.priority,
+              tags: updatedTask.tags,
+            };
+            await updateWorkItem(editingTask.dbId, workItem);
+          } catch (err) {
+            console.log("Error updating work item:", err);
+          }
+        })();
+      }
+      return;
+    }
+
+    // CREATE MODE
     const tempId = `temp-${Date.now()}`;
     const tempTask = {
       id: tempId,
       dbId: null,
       title: formValues.title.trim(),
-      assignee: formValues.assignee.trim() || null,
+      assignees: formValues.assignees,
+      assignee: formValues.assignees.join(', ') || null, // For display compatibility
       status: formValues.status,
       dueDate: formatDueDate(formValues.dueDate) || "",
       priority: formValues.priority,
@@ -440,19 +603,15 @@ export default function Page() {
     // Persist to backend
     (async () => {
       try {
-        // see if user is in session
         const workItem = {
           title: tempTask.title,
-          assigneeName: tempTask.assignee || null,
+          assignee_name: tempTask.assignees?.join(', ') || null,
           status: tempTask.status,
           dueDate: formValues.dueDate || null,
           priority: tempTask.priority,
           tags: Array.isArray(tempTask.tags) ? tempTask.tags : [],
         };
 
-        // log the payload for debugging
-        console.log("Creating work item with payload:", workItem);
- 
         const result = await createWorkItem(workItem);
         const uiTask = mapDDtoUI(result);
 
@@ -466,7 +625,7 @@ export default function Page() {
         });
       } catch (err) {
           console.log("Error creating work item:", err);
-          // Remove temp task and notify user (here we simply log; could surface UI error)
+          // Remove temp task and notify user
           setTasksByColumn((previous) => {
             const col = previous[formValues.status] ?? [];
             return {
@@ -593,7 +752,7 @@ export default function Page() {
     }
   }
 
-  // Fetch work items on mount
+  // Fetch work items and lab students on mount
   useEffect(() => {
     let mounted = true;
     setLoading(true);
@@ -601,15 +760,20 @@ export default function Page() {
 
     (async () => {
       try {
+        // Fetch work items
         const result = await fetchWorkItems();
         if (!mounted) return;
 
-        console.log("Fetched work items:", result);
-
-        
+        // result is the data array directly, not wrapped in { data: [...] }
         const mapped = Array.isArray(result) ? result.map(mapDDtoUI) : [];
-        console.log("Mapped tasks:", mapped);
         setTasksByColumn(buildTasksByColumnFromList(mapped));
+
+        // Fetch lab students for assignee dropdown
+        const studentsResult = await getLabStudents();
+        if (studentsResult.success) {
+          setLabStudents(studentsResult.data);
+        }
+
         setLoading(false);
       } catch (err) {
         if (!mounted) return;
@@ -676,10 +840,8 @@ export default function Page() {
                 column={column}
                 tasks={tasksByColumn[column.id] ?? []}
                 onAddTask={() => handleAddButtonClick(column.id)}
-                onTaskClick={(task) => {
-                  setSelectedTask(task);
-                  setTaskDetailOpen(true);
-                }}
+                onEditTask={handleEditTask}
+                onDeleteTask={handleDeleteTask}
               />
             ))}
           </div>
@@ -688,9 +850,9 @@ export default function Page() {
 
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create a task</DialogTitle>
+          <DialogTitle>{editingTask ? "Edit task" : "Create a task"}</DialogTitle>
           <DialogDescription>
-            Add a new item to the board and decide where it should start.
+            {editingTask ? "Update the task details below." : "Add a new item to the board and decide where it should start."}
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -706,28 +868,70 @@ export default function Page() {
             />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2 relative">
-              <Label htmlFor="assignee">Assignee</Label>
-              <Input
-                id="assignee"
-                name="assignee"
-                value={formValues.assignee}
-                onChange={handleInputChange}
-                placeholder="Type name to search..."
-                autoComplete="off"
-              />
-              {showAssigneeDropdown && assigneeResults.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1 border border-border bg-card rounded-md shadow-lg z-50">
-                  {assigneeResults.map((profile) => (
-                    <div
-                      key={profile.id}
-                      onClick={() => handleSelectAssignee(profile.full_name)}
-                      className="px-3 py-2 cursor-pointer hover:bg-muted text-sm"
-                    >
-                      {profile.full_name}
+            <div className="space-y-2">
+              <Label htmlFor="assignees">Assignees</Label>
+              {labStudents.length > 0 ? (
+                <div className="space-y-2">
+                  {/* Selected assignees as chips */}
+                  {formValues.assignees.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {formValues.assignees.map((assigneeName) => (
+                        <Badge key={assigneeName} variant="secondary" className="flex items-center gap-1 pr-1">
+                          {assigneeName}
+                          <button
+                            type="button"
+                            onClick={() => setFormValues((previous) => ({
+                              ...previous,
+                              assignees: previous.assignees.filter(name => name !== assigneeName)
+                            }))}
+                            className="ml-1 hover:bg-muted rounded-full p-0.5"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </Badge>
+                      ))}
                     </div>
-                  ))}
+                  )}
+                  {/* Dropdown to add more assignees */}
+                  <Select
+                    value=""
+                    onValueChange={(value) => {
+                      const name = value.includes('::') ? value.split('::')[1] : value;
+                      if (name && !formValues.assignees.includes(name)) {
+                        setFormValues((previous) => ({
+                          ...previous,
+                          assignees: [...previous.assignees, name]
+                        }));
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={formValues.assignees.length > 0 ? "Add another..." : "Select assignees"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {labStudents
+                        .filter(student => !formValues.assignees.includes(student.name))
+                        .map((student) => (
+                          <SelectItem key={student.id} value={`${student.id}::${student.name}`}>
+                            {student.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </div>
+              ) : (
+                <Input
+                  id="assignees"
+                  name="assignees"
+                  value={formValues.assignees.join(', ')}
+                  onChange={(e) =>
+                    setFormValues((previous) => ({
+                      ...previous,
+                      assignees: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
+                    }))
+                  }
+                  placeholder="Enter assignee names (comma separated)"
+                />
               )}
             </div>
             <div className="space-y-2">
@@ -800,7 +1004,7 @@ export default function Page() {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit">Save task</Button>
+            <Button type="submit">{editingTask ? "Update task" : "Save task"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

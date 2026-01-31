@@ -30,6 +30,24 @@ export async function POST(request) {
             throw authError;
         }
 
+        // Create profile entry for the new user
+        if (data.user) {
+            const { error: profileError } = await supabase
+                .from('profiles')
+                .insert([
+                    {
+                        id: data.user.id,
+                        email: data.user.email,
+                        full_name: email.split('@')[0] // Default name from email
+                    }
+                ]);
+
+            if (profileError) {
+                console.error("Profile creation error:", profileError);
+                // Don't throw - user is created, profile can be added later
+            }
+        }
+
         // Return success response
         return NextResponse.json(
             { user: data, message: "Account created successfully" },

@@ -15,10 +15,11 @@ export default function Page() {
     setIsLoading(true);
 
     try {
-      if (!validateUTAEmail(email)) {
-        setError("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
-        return;
-      }
+      // TODO: Uncomment when ready to enforce UTA email validation
+      // if (!validateUTAEmail(email)) {
+      //   setError("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
+      //   return;
+      // }
 
       await sendPasswordResetEmail(email);
       setSuccess("Password reset email sent! Please check your inbox.");
@@ -71,7 +72,7 @@ export default function Page() {
         <input
           type="email"
           name="email"
-          placeholder="you@mavs.uta.edu"
+          placeholder="e.g., john.doe@example.com"
           className="w-full rounded-md border p-2"
           required
           disabled={isLoading}

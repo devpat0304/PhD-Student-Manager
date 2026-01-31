@@ -8,12 +8,13 @@ export async function GET(request) {
   console.log('API GET called, env schema:', process.env.NEXT_PUBLIC_ENV_SCHEMA)
   try {
     const reports = await getReports()
-    return NextResponse.json(reports, {status: 200});
-    
+    return NextResponse.json(reports || [], {status: 200});
+
   } catch (error) {
     console.error('API error:', error)
-    return NextResponse.json({error: error.message},{status: 500});
-    
+    // Return empty array instead of error to prevent frontend crashes
+    return NextResponse.json([], {status: 200});
+
   }
 }
 
@@ -49,9 +50,9 @@ export async function POST(request){
     if(uploadError){
         if(uploadError.message=="The resource already exists")
         {
-          alert("This file already exists")
+          return NextResponse.json({error: "File already exists", code: "DUPLICATE"},{status: 409})
         }
-        return NextResponse.json({uploadError: uploadError.message},{status: 500})
+        return NextResponse.json({error: uploadError.message},{status: 500})
     }
     else{
         return NextResponse.json({success: true,uploadData})

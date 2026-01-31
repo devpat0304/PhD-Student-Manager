@@ -10,18 +10,13 @@ import {
   IconFileDescription,
   IconFileWord,
   IconFolder,
-  IconHelp,
   IconInnerShadowTop,
   IconListDetails,
   IconReport,
-  IconSearch,
-  IconSettings,
   IconUsers,
 } from "@tabler/icons-react"
 
-import { NavDocuments } from "@/components/nav-documents"
 import { NavMain } from "@/components/nav-main"
-import { NavSecondary } from "@/components/nav-secondary"
 import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
@@ -70,12 +65,12 @@ const data = {
     },
     {
       title: "Server Reservations",
-      url: "serverrez",
+      url: "server-reservations",
       icon: IconDatabase,
     },
     {
-      title: "Lab Equipment Reservations",
-      url: "labeqrez",
+      title: "Equipment Reservations",
+      url: "equipment-reservations",
       icon: IconReport,
     }
   ],
@@ -127,23 +122,7 @@ const data = {
       ],
     },
   ],
-  navSecondary: [
-    {
-      title: "Settings",
-      url: "#",
-      icon: IconSettings,
-    },
-    {
-      title: "Get Help",
-      url: "#",
-      icon: IconHelp,
-    },
-    {
-      title: "Search",
-      url: "#",
-      icon: IconSearch,
-    },
-  ],
+  navSecondary: [],
   documents: [
     // {
     //   name: "Server Reservations",
@@ -166,25 +145,48 @@ export function AppSidebar({
     name: "Loading...",
     email: "",
   });
+  const [userRole, setUserRole] = React.useState(null);
+  const [navItems, setNavItems] = React.useState(data.navMain);
 
   React.useEffect(() => {
     async function fetchUser() {
       const { data: { user: supabaseUser } } = await supabase.auth.getUser();
 
       if (supabaseUser) {
-        // Extract name from email (part before @)
-        const emailUsername = supabaseUser.email?.split('@')[0] || "User";
-        // Format name: capitalize first letter and replace dots/underscores with spaces
-        const formattedName = emailUsername
-          .replace(/[._]/g, ' ')
-          .split(' ')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(' ');
+        // Fetch user profile from profiles table
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name, role")
+          .eq("id", supabaseUser.id)
+          .single();
 
-        setUser({
-          name: supabaseUser.user_metadata?.name || formattedName,
-          email: supabaseUser.email || "",
-        });
+        if (profile) {
+          // Use name from profiles table
+          setUser({
+            name: profile.full_name || supabaseUser.email?.split('@')[0] || "User",
+            email: supabaseUser.email || "",
+          });
+
+          setUserRole(profile.role);
+
+          // Filter nav items based on role
+          if (profile.role === "supervisor") {
+            setNavItems([
+              ...data.navMain,
+              {
+                title: "Lab Management",
+                url: "lab-management",
+                icon: IconDatabase,
+              },
+            ]);
+          }
+        } else {
+          // Fallback if no profile exists
+          setUser({
+            name: supabaseUser.email?.split('@')[0] || "User",
+            email: supabaseUser.email || "",
+          });
+        }
       }
     }
 
@@ -208,8 +210,7 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
-        <NavSecondary items={data.navSecondary} className="mt-auto" />
+        <NavMain items={navItems} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />

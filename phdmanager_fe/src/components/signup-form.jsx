@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -31,22 +31,47 @@ export function SignupForm({ className, ...props }) {
     confirmPassword: "",
     program: "",
     researchInterests: "",
+    labId: "",
   });
   const [role, setRole] = useState("student");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [labs, setLabs] = useState([]);
+
+  useEffect(() => {
+    loadLabs();
+  }, []);
+
+  const loadLabs = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("labs")
+        .select("id, name, location")
+        .order("name");
+
+      if (!error && data) {
+        setLabs(data);
+      }
+    } catch (error) {
+      console.error("Error loading labs:", error);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
-  
+
   const handleRoleChange = (value) => {
     setRole(value);
   };
 
   const handleProgramChange = (value) => {
     setFormData((prev) => ({ ...prev, program: value }));
+  };
+
+  const handleLabChange = (value) => {
+    setFormData((prev) => ({ ...prev, labId: value }));
   };
   
   const checkPasswordMatch = () => {
@@ -75,10 +100,12 @@ export function SignupForm({ className, ...props }) {
         return;
       }
 
-      if (!validateUTAEmail(formData.email)) {
-        setError("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
-        return;
-      }
+
+      //  TODO UNCOMMENT, WILL BE USED IN FUTURE, NEED TO MAKE A SUPERVISOR ACC 
+      // if (!validateUTAEmail(formData.email)) {
+      //   setError("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
+      //   return;
+      // }
 
       // Signup with Supabase
       const { data, error: signupError } = await supabase.auth.signUp({
@@ -90,6 +117,7 @@ export function SignupForm({ className, ...props }) {
             role: role,
             program: formData.program,
             researchInterests: formData.researchInterests,
+            lab_id: formData.labId || null,
           }
         }
       });
@@ -214,6 +242,26 @@ export function SignupForm({ className, ...props }) {
                     <SelectItem value="supervisor">Supervisor/Faculty</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="grid gap-3">
+                <Label htmlFor="lab">Lab Assignment</Label>
+                <Select value={formData.labId || "none"} onValueChange={(value) => handleLabChange(value === "none" ? "" : value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select your lab" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No Lab (will be assigned later)</SelectItem>
+                    {labs.map((lab) => (
+                      <SelectItem key={lab.id} value={lab.id}>
+                        {lab.name} {lab.location && `- ${lab.location}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="text-xs text-muted-foreground">
+                  Select the lab you will be working in
+                </div>
               </div>
 
               {role === "student" && (
