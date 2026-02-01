@@ -1,60 +1,55 @@
-import { createClient } from "@supabase/supabase-js";
-import { getReports, createReport } from "@/backend/reports" 
-import { NextResponse } from "next/server"
-import { supabase } from '../../../supabase/superBaseClient'
+// /api/reports/route.js
+import { createClient } from "@/supabase/serverClient";
+import { NextResponse } from "next/server";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
-export async function GET(request) {
-  console.log('API GET called, env schema:', process.env.NEXT_PUBLIC_ENV_SCHEMA)
+export async function GET() {
   try {
-    const reports = await getReports()
-    return NextResponse.json(reports || [], {status: 200});
 
+    const supabase = await createClient(); // ⚡ MUST await server client
+    console.log("Fetching reports...");
+
+    const { data, error } = await supabase.from("reports").select("*");
+    if (error) throw error;
+
+    return NextResponse.json(data, { status: 200 });
   } catch (error) {
-    console.error('API error:', error)
-    // Return empty array instead of error to prevent frontend crashes
-    return NextResponse.json([], {status: 200});
-
+    console.error("GET /api/reports error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
 
-export async function POST(request){
-  //get token from client
-  const authHeader = request.headers.get("authorization") || ""
-  const token=authHeader.replace("Bearer ","")//get actual token value
-  
-  const {data: userData,error:userError }=await supabase.auth.getUser(token)//return user object
-  if(userError){
-    return NextResponse.json({error: userError.message},{status: 401})
-  }
-  else if(!userData?.user){
-    console.error("Auth error:", userError);
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export async function POST(request) {
+  try {
+    const supabase = await createClient(); // ⚡ MUST await server client
+    const formData = await request.formData();
+    const file = formData.get("file");
 
-  //Create a client that uses this user’s access token
-  const supabaseForUser = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    {
-      global: { headers: { Authorization: `Bearer ${token}` } },
+    if (!file) {
+      return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
-  );
-  const formData=await request.formData()
-  const file=formData.get("file")
-  if(!file){
-    return NextResponse.json({error: "No file uploaded"}, {status: 400});
+
+    // Example: insert metadata into "reports" table
+    const { data, error } = await supabase.from("reports").insert({
+      name: file.name,
+      uploaded_at: new Date().toISOString(),
+    });
+
+    if (error) throw error;
+
+    // Upload to storage
+    const userId = "default-user"; // replace with actual user ID if using auth
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from("Reports")
+      .upload(`${userId}/${file.name}`, file);
+
+    if (uploadError) throw uploadError;
+
+    return NextResponse.json({ success: true, data, uploadData }, { status: 200 });
+  } catch (error) {
+    console.error("POST /api/reports error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  console.log("Uploading ",file.name)
-  const {data: uploadData, error: uploadError}= await supabaseForUser.storage.from("Reports").upload(`${userData.user.id}/${file.name}`,file);//users can only upload data to their own folder
-    if(uploadError){
-        if(uploadError.message=="The resource already exists")
-        {
-          return NextResponse.json({error: "File already exists", code: "DUPLICATE"},{status: 409})
-        }
-        return NextResponse.json({error: uploadError.message},{status: 500})
-    }
-    else{
-        return NextResponse.json({success: true,uploadData})
-    }
 }
