@@ -24,7 +24,15 @@ import { toast } from "sonner";
 export default function AccountPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [userData, setUserData] = useState({
+    name: "",
+    email: "",
+    role: "",
+    program: "",
+    researchInterests: "",
+  });
+  const [originalData, setOriginalData] = useState({
     name: "",
     email: "",
     role: "",
@@ -41,13 +49,23 @@ export default function AccountPage() {
       const { data: { user } } = await supabase.auth.getUser();
 
       if (user) {
-        setUserData({
-          name: user.user_metadata?.name || "",
+        // Fetch profile data including full_name and role
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name, role")
+          .eq("id", user.id)
+          .single();
+
+        const data = {
+          // Use full_name from profiles table (same source as sidebar)
+          name: profile?.full_name || user.user_metadata?.name || "",
           email: user.email || "",
-          role: user.user_metadata?.role || "",
+          role: profile?.role || "", // Role from profiles table (read-only)
           program: user.user_metadata?.program || "",
           researchInterests: user.user_metadata?.researchInterests || "",
-        });
+        };
+        setUserData(data);
+        setOriginalData(data);
       }
     } catch (error) {
       toast.error("Failed to load user data");
@@ -62,9 +80,6 @@ export default function AccountPage() {
     setUserData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleRoleChange = (value) => {
-    setUserData((prev) => ({ ...prev, role: value }));
-  };
 
   const handleProgramChange = (value) => {
     setUserData((prev) => ({ ...prev, program: value }));
@@ -75,18 +90,61 @@ export default function AccountPage() {
     setSaving(true);
 
     try {
-      const { error } = await supabase.auth.updateUser({
+      // Update auth user metadata
+      const { error: authError } = await supabase.auth.updateUser({
         data: {
           name: userData.name,
-          role: userData.role,
+          // Role should NOT be editable by users
           program: userData.program,
           researchInterests: userData.researchInterests,
         }
       });
 
-      if (error) throw error;
+      if (authError) throw authError;
+
+      // Also update profiles table so sidebar shows the correct name
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .update({ full_name: userData.name })
+          .eq("id", user.id);
+
+        if (profileError) {
+          console.error("Error updating profile name:", profileError);
+          // Don't throw - auth update succeeded, just log the profile error
+        }
+
+        // If name changed, update all work items where this user is assigned
+        const oldName = originalData.name;
+        const newName = userData.name;
+        if (oldName && newName && oldName !== newName) {
+          // Find all work items where assignee_name contains the old name
+          const { data: workItems, error: fetchError } = await supabase
+            .from("work_items")
+            .select("id, assignee_name")
+            .ilike("assignee_name", `%${oldName}%`);
+
+          if (!fetchError && workItems && workItems.length > 0) {
+            // Update each work item, replacing old name with new name
+            for (const item of workItems) {
+              const updatedAssigneeName = item.assignee_name
+                .split(",")
+                .map((name) => name.trim() === oldName ? newName : name.trim())
+                .join(", ");
+
+              await supabase
+                .from("work_items")
+                .update({ assignee_name: updatedAssigneeName })
+                .eq("id", item.id);
+            }
+          }
+        }
+      }
 
       toast.success("Profile updated successfully!");
+      setEditing(false);
+      setOriginalData(userData);
 
       // Refresh the page to update the sidebar
       setTimeout(() => {
@@ -98,6 +156,11 @@ export default function AccountPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCancel = () => {
+    setUserData(originalData);
+    setEditing(false);
   };
 
   if (loading) {
@@ -123,22 +186,37 @@ export default function AccountPage() {
             {/* Profile Information Card */}
             <Card>
               <CardHeader>
-                <CardTitle>Profile Information</CardTitle>
-                <CardDescription>
-                  Update your personal details and research information
-                </CardDescription>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <CardTitle>Profile Information</CardTitle>
+                    <CardDescription>
+                      Update your personal details and research information
+                    </CardDescription>
+                  </div>
+                  {!editing && (
+                    <Button onClick={() => setEditing(true)} variant="outline">
+                      Edit Profile
+                    </Button>
+                  )}
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-2">
                   <Label htmlFor="name">Full Name</Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    type="text"
-                    value={userData.name}
-                    onChange={handleChange}
-                    placeholder="John Doe"
-                  />
+                  {editing ? (
+                    <Input
+                      id="name"
+                      name="name"
+                      type="text"
+                      value={userData.name}
+                      onChange={handleChange}
+                      placeholder="John Doe"
+                    />
+                  ) : (
+                    <div className="flex items-center gap-2 p-2 border rounded">
+                      <span>{userData.name || "Not set"}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid gap-2">
@@ -158,43 +236,57 @@ export default function AccountPage() {
 
                 <div className="grid gap-2">
                   <Label htmlFor="role">Role</Label>
-                  <Select value={userData.role} onValueChange={handleRoleChange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select your role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="student">Student</SelectItem>
-                      <SelectItem value="supervisor">Supervisor/Faculty</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="role"
+                    name="role"
+                    type="text"
+                    value={userData.role}
+                    disabled
+                    className="bg-muted cursor-not-allowed capitalize"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Role cannot be changed
+                  </p>
                 </div>
 
                 {userData.role === "student" && (
                   <div className="grid gap-2">
                     <Label htmlFor="program">Program</Label>
-                    <Select value={userData.program} onValueChange={handleProgramChange}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select your program" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="phd">PhD</SelectItem>
-                        <SelectItem value="masters">Master's (MS/ME)</SelectItem>
-                        <SelectItem value="undergrad">Undergraduate</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    {editing ? (
+                      <Select value={userData.program} onValueChange={handleProgramChange}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select your program" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="phd">PhD</SelectItem>
+                          <SelectItem value="masters">Master's (MS/ME)</SelectItem>
+                          <SelectItem value="undergrad">Undergraduate</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <div className="flex items-center gap-2 p-2 border rounded">
+                        <span className="capitalize">{userData.program || "Not set"}</span>
+                      </div>
+                    )}
                   </div>
                 )}
 
                 <div className="grid gap-2">
                   <Label htmlFor="researchInterests">Research Interests</Label>
-                  <Input
-                    id="researchInterests"
-                    name="researchInterests"
-                    type="text"
-                    value={userData.researchInterests}
-                    onChange={handleChange}
-                    placeholder="e.g., Machine Learning, Computer Vision, Database Systems"
-                  />
+                  {editing ? (
+                    <Input
+                      id="researchInterests"
+                      name="researchInterests"
+                      type="text"
+                      value={userData.researchInterests}
+                      onChange={handleChange}
+                      placeholder="e.g., Machine Learning, Computer Vision, Database Systems"
+                    />
+                  ) : (
+                    <div className="flex items-center gap-2 p-2 border rounded">
+                      <span>{userData.researchInterests || "Not set"}</span>
+                    </div>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     {userData.role === "student"
                       ? "Your research areas of interest"
@@ -205,19 +297,21 @@ export default function AccountPage() {
             </Card>
 
             {/* Save Button */}
-            <div className="flex justify-end gap-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={fetchUserData}
-                disabled={saving}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Saving..." : "Save Changes"}
-              </Button>
-            </div>
+            {editing && (
+              <div className="flex justify-end gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancel}
+                  disabled={saving}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            )}
           </div>
         </form>
       </div>

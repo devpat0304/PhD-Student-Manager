@@ -38,10 +38,11 @@ export function LoginForm({className, ...props}) {
         setError("Email and password are required");
         return;
       }
-      if (!validateUTAEmail(formData.email)) {
-        setError("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
-        return;
-      }
+      // TODO UNCOMMENT, WILL BE USED IN FUTURE, NEED TO MAKE A SUPERVISOR ACC
+      // if (!validateUTAEmail(formData.email)) {
+      //   setError("Please use your UTA email address (@uta.edu or @mavs.uta.edu)");
+      //   return;
+      // }
 
       // Call the login API route
       const response = await loginUser(formData.email, formData.password, rememberMe);
@@ -74,19 +75,20 @@ export function LoginForm({className, ...props}) {
                 </div>
               )}
               <div className="grid gap-3">
-                <Label htmlFor="email">UTA Email</Label>
-                <Input 
-                  id="email" 
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
                   name="email"
-                  type="email" 
+                  type="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="e.g., john.doe@uta.edu" 
-                  required 
+                  placeholder="e.g., john.doe@example.com"
+                  required
                 />
-                <div className="text-xs text-muted-foreground">
+                {/* TODO: Uncomment when ready to enforce UTA email validation */}
+                {/* <div className="text-xs text-muted-foreground">
                   Use your UTA email address (@uta.edu or @mavs.uta.edu)
-                </div>
+                </div> */}
               </div>
               <div className="grid gap-3">
                 <div className="flex items-center">
