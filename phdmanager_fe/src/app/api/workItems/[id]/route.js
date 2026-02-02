@@ -72,16 +72,3 @@ export async function PUT(request, { params }) {
     }
 }
 
-export async function DELETE(request, { params }) {
-    try {
-        const { id } = await params;
-        const result = await deleteWorkItem(id);
-        if (result.success) {
-            return NextResponse.json(result.data, { status: 200 });
-        } else {
-            return NextResponse.json({ error: 'Failed to delete work item' }, { status: 400 });
-        }
-    } catch (error) {
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-    }
-}
