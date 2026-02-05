@@ -20,6 +20,8 @@ import * as React from "react";
 import { supabase } from "@/supabase/superBaseClient"
 import data from "./data.json"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 
 export default function Page() {
 
@@ -27,9 +29,11 @@ export default function Page() {
     name: "Loading...",
     email: "",
   });
+  const [dashboardLoading, setDashboardLoading] = React.useState(false);
 
   React.useEffect(() => {
     async function fetchUser() {
+      setDashboardLoading(true);
       const { data: { user: supabaseUser } } = await supabase.auth.getUser();
 
       if (supabaseUser) {
@@ -65,6 +69,7 @@ export default function Page() {
             email: supabaseUser.email || "",
           });
         }
+        setDashboardLoading(false);
       }
     }
 
@@ -73,31 +78,77 @@ export default function Page() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-2 p-4 md:p-6 lg:p-8">
-        <h1 className="text-3xl font-bold p-3">Welcome, {user.name}!</h1>
+      {dashboardLoading ? (
+        <div className="flex items-center justify-center h-64">
+          <Spinner size="size-8" />
+        </div>
+      ) : (
+        <>
+          <h1 className="text-3xl font-bold p-3">Welcome, {user.name}!</h1>
 
         <div className="p-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Card className="@container/card shadow-xl">
-        <CardHeader>
-          <CardDescription>Total Revenue</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            $1,250.00
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              +12.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Trending up this month
-          </div>
-          <div className="text-muted-foreground">
-            Visitors for the last 6 months
-          </div>
-        </CardFooter>
+            <CardHeader>
+              <CardDescription>Upcoming Courses</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                $1,250.00
+              </CardTitle>
+              <CardAction>
+                <Badge variant="outline">
+                  +12.5%
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Trending up this month
+              </div>
+              <div className="text-muted-foreground">
+                Visitors for the last 6 months
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="cursor-pointer flex justify-center w-1/3"
+                onClick={() => window.location.href = "/classes"}
+              >
+                Manage Courses
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card className="@container/card shadow-xl">
+            <CardHeader>
+              <CardDescription>Reports</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                n Total Reports
+              </CardTitle>
+              <CardAction>
+                <Badge variant="outline">
+                  +12.5%
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Trending up this month
+              </div>
+              <div className="grid grid-rows gap-2 text-muted-foreground">
+                <div>n Reports Approved</div>
+                <div>n Reports Under Review</div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="cursor-pointer flex justify-center w-1/3"
+                onClick={() => window.location.href = "/reports"}
+              >
+                View Reports
+              </Button>
+            </CardFooter>
           </Card>
         </div>
+        </>
+      )}
     </div>
   );
 }
