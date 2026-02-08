@@ -26,7 +26,7 @@ import { Spinner } from "@/components/ui/spinner"
 export default function Page() {
 
   const [user, setUser] = React.useState({
-    name: "Loading...",
+    name: "",
     email: "",
   });
   const [dashboardLoading, setDashboardLoading] = React.useState(false);
@@ -79,8 +79,9 @@ export default function Page() {
   return (
     <div className="@container/main flex flex-1 flex-col gap-2 p-4 md:p-6 lg:p-8">
       {dashboardLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <Spinner size="size-8" />
+        <div className="flex flex-col items-center justify-center h-64 gap-4">
+          <span className="text-lg">Loading Dashboard...</span>
+          <Spinner className="size-8" />
         </div>
       ) : (
         <>
@@ -143,6 +144,154 @@ export default function Page() {
                 onClick={() => window.location.href = "/reports"}
               >
                 View Reports
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card className="@container/card shadow-xl">
+            <CardHeader>
+              <CardDescription>Papers</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                n Total Papers
+              </CardTitle>
+              <CardAction>
+                <Badge variant="outline">
+                  +12.5%
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Trending up this month
+              </div>
+              <div className="grid grid-rows gap-2 text-muted-foreground">
+                <div>n Papers Accepted</div>
+                <div>n Papers Under Review</div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="cursor-pointer flex justify-center w-1/3"
+                onClick={() => window.location.href = "/papers"}
+              >
+                View Papers
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card className="@container/card shadow-xl">
+            <CardHeader>
+              <CardDescription>Work Items in Progress</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                n Total Papers
+              </CardTitle>
+              <CardAction>
+                <Badge variant="outline">
+                  +12.5%
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Trending up this month
+              </div>
+              <div className="grid grid-rows gap-2 text-muted-foreground">
+                <div>n Papers Accepted</div>
+                <div>n Papers Under Review</div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="cursor-pointer flex justify-center w-1/3"
+                onClick={() => window.location.href = "/kanban"}
+              >
+                View All Work Items
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card className="@container/card shadow-xl">
+            <CardHeader>
+              <CardDescription>Travel & Reimbursements</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                n Total Papers
+              </CardTitle>
+              <CardAction>
+                <Badge variant="outline">
+                  +12.5%
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Trending up this month
+              </div>
+              <div className="grid grid-rows gap-2 text-muted-foreground">
+                <div>n Papers Accepted</div>
+                <div>n Papers Under Review</div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="cursor-pointer flex justify-center w-1/3"
+                onClick={() => window.location.href = "/papers"}
+              >
+                View Papers
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card className="@container/card shadow-xl">
+            <CardHeader>
+              <CardDescription>Server reservations</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                n Total Papers
+              </CardTitle>
+              <CardAction>
+                <Badge variant="outline">
+                  +12.5%
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Trending up this month
+              </div>
+              <div className="grid grid-rows gap-2 text-muted-foreground">
+                <div>No current reservations.</div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="cursor-pointer flex justify-center w-1/3"
+                onClick={() => window.location.href = "/server-reservations"}
+              >
+                Start New Reservation
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card className="@container/card shadow-xl">
+            <CardHeader>
+              <CardDescription>Equipment reservations</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                n Total Papers
+              </CardTitle>
+              <CardAction>
+                <Badge variant="outline">
+                  +12.5%
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Trending up this month
+              </div>
+              <div className="grid grid-rows gap-2 text-muted-foreground">
+                <div>Reserved until 5pm CT today</div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="cursor-pointer flex justify-center w-1/3"
+                onClick={() => window.location.href = "/equipment-reservations"}
+              >
+                Start New Reservation
               </Button>
             </CardFooter>
           </Card>
