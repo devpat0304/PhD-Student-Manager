@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogClose,
@@ -318,8 +319,9 @@ export default function Page() {
             {/* card for class mapping */}
             <div className="mt-8">
                 {loading ? (
-                    <div className="flex items-center justify-center py-12">
-                        <p className="text-muted-foreground">Loading classes...</p>
+                    <div className="flex flex-col items-center justify-center h-64 gap-4">
+                        <span className="text-lg">Loading Classes...</span>
+                        <Spinner className="size-8" />
                     </div>
                 ) : classes.length === 0 ? (
                     <div className="flex items-center justify-center py-12">

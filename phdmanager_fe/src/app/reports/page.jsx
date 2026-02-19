@@ -19,29 +19,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Eye, Trash2, MoreVertical, Download, Pencil, X } from "lucide-react";
 
 export default function Page() {
-    const [session, setSession] = useState(null)
-    const [uploadedPDFs, setUploadedPDFs] = useState([])
-    const [selectedPDF, setSelectedPDF] = useState(null)
-    const [pdfUrl, setPdfUrl] = useState(null)
-    const [labStudents, setLabStudents] = useState([])
-    const [viewingReport, setViewingReport] = useState(null)
-    const [editingReport, setEditingReport] = useState(null)
-
-  useEffect(() => {
-  const getSession = async () => {
-      const { data } = await supabase.auth.getSession()
-      setSession(data.session)
-      if (data.session) {
-        fetchUploadedPDFs(data.session.user.id)
-        fetchReports()
-        fetchLabStudents()
-      }
-  }
-  getSession()
-  }, [])
+  const [session, setSession] = useState(null)
+  const [uploadedPDFs, setUploadedPDFs] = useState([])
+  const [selectedPDF, setSelectedPDF] = useState(null)
+  const [pdfUrl, setPdfUrl] = useState(null)
+  const [labStudents, setLabStudents] = useState([])
+  const [viewingReport, setViewingReport] = useState(null)
+  const [editingReport, setEditingReport] = useState(null)
+  const [loading, setLoading] = useState(false);
+  const [totalReports, setTotalReports] = useState(0);
+  const [approvedReports, setApprovedReports] = useState(0);
+  const [underReviewReports, setUnderReviewReports] = useState(0);
 
   const fetchLabStudents = async () => {
     const result = await getLabStudents()
@@ -69,6 +61,10 @@ export default function Page() {
         authorName: r.authorName || r.profiles?.full_name || 'Unknown',
         coAuthorIds: r.co_author_ids || [] // Map co-author IDs from database
       }))
+
+      setTotalReports(reports.length);
+      setApprovedReports(reports.filter(r => r.status === 'approved').length);
+      setUnderReviewReports(reports.filter(r => r.status === 'under-review' || r.status === 'submitted').length);
       setReports(mappedReports)
     } else {
       console.error('Error fetching reports:', result.error)
@@ -181,6 +177,28 @@ export default function Page() {
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
   }
+
+  useEffect(() => {
+    const getSession = async () => {
+      setLoading(true);
+
+      const { data } = await supabase.auth.getSession();
+      setSession(data.session);
+
+      if (data.session) {
+        await Promise.all([
+          fetchUploadedPDFs(data.session.user.id),
+          fetchReports(),
+          fetchLabStudents(),
+        ]);
+      }
+
+      setLoading(false);
+    };
+
+    getSession();
+  }, []);
+
 
   const[files, setFiles]= useState([])
   const onDrop= useCallback(acceptedFiles => {
@@ -338,9 +356,9 @@ export default function Page() {
     }
   };
 
-  const totalReports = reports.length;
-  const approvedReports = reports.filter(r => r.status === 'approved').length;
-  const underReviewReports = reports.filter(r => r.status === 'under-review' || r.status === 'submitted').length;
+  // const totalReports = reports.length;
+  // const approvedReports = reports.filter(r => r.status === 'approved').length;
+  // const underReviewReports = reports.filter(r => r.status === 'under-review' || r.status === 'submitted').length;
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -351,37 +369,76 @@ export default function Page() {
         </div>
       </div>
 
+
       {/* Summary Cards */}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Reports</CardTitle>
-            <span className="text-2xl font-bold">{totalReports}</span>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-muted-foreground">All tracked reports</p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Approved</CardTitle>
-            <span className="text-2xl font-bold text-green-600">{approvedReports}</span>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-muted-foreground">Reports approved</p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Under Review</CardTitle>
-            <span className="text-2xl font-bold text-blue-600">{underReviewReports}</span>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-muted-foreground">Reports awaiting approval</p>
-          </CardContent>
-        </Card>
+        { loading && (!totalReports || !approvedReports || !underReviewReports) ? (
+                  <>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Reports</CardTitle>
+                <Skeleton className="h-[32px] w-[20px]" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">All tracked reports</p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Approved</CardTitle>
+                <Skeleton className="h-[32px] w-[20px]" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">Reports approved</p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Under Review</CardTitle>
+                <Skeleton className="h-[32px] w-[20px]" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">Reports awaiting approval</p>
+            </CardContent>
+          </Card>
+        </>
+        ) : (
+        <>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Reports</CardTitle>
+              <span className="text-2xl font-bold">{totalReports}</span>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">All tracked reports</p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Approved</CardTitle>
+              <span className="text-2xl font-bold text-green-600">{approvedReports}</span>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">Reports approved</p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Under Review</CardTitle>
+              <span className="text-2xl font-bold text-blue-600">{underReviewReports}</span>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">Reports awaiting approval</p>
+            </CardContent>
+          </Card>
+        </>
+        )
+      }
       </div>
 
       <Tabs defaultValue="reports" className="space-y-4">
@@ -393,16 +450,71 @@ export default function Page() {
         </TabsList>
 
         <TabsContent value="reports" className="space-y-4">
-          <Card>
+        <Card>
+          <>
             <CardHeader>
               <CardTitle>Report List</CardTitle>
-              <CardDescription>Track all your reports and their status</CardDescription>
+              <CardDescription>
+                Track all your reports and their status
+              </CardDescription>
             </CardHeader>
+
             <CardContent>
-              {reports.length === 0 ? (
+              {loading ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Submission Date</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Authors</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow >
+                      <TableCell>
+                        <div>
+                          <Skeleton className="h-[22px] w-[87.4px]" />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <Skeleton className="h-[22px] w-[51.24px]" />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <Skeleton className="h-[22px] w-[127.05px]" />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <Skeleton className="h-[22px] w-[73.95px]" />
+                        </div>                  
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <Skeleton className="h-[22px] w-[136.62px]" />
+                        </div>                     
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <Skeleton className="h-[22px] w-[38px]" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              ) : reports.length === 0 ? (
                 <div className="text-center py-8">
-                  <p className="text-muted-foreground mb-4">No reports submitted yet</p>
-                  <p className="text-sm text-muted-foreground">Add a report to start tracking progress</p>
+                  <p className="text-muted-foreground mb-4">
+                    No reports submitted yet
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Add a report to start tracking progress
+                  </p>
                 </div>
               ) : (
                 <Table>
@@ -422,13 +534,21 @@ export default function Page() {
                         <TableCell>
                           <div>
                             <div className="font-medium">{report.title}</div>
-                            <div className="text-sm text-muted-foreground line-clamp-2">{report.summary}</div>
+                            <div className="text-sm text-muted-foreground line-clamp-2">
+                              {report.summary}
+                            </div>
                           </div>
                         </TableCell>
-                        <TableCell className="font-medium">{report.type}</TableCell>
+                        <TableCell className="font-medium">
+                          {report.type}
+                        </TableCell>
                         <TableCell>{report.submissionDate}</TableCell>
-                        <TableCell>{getStatusBadge(report.status)}</TableCell>
-                        <TableCell className="text-sm">{report.authors}</TableCell>
+                        <TableCell>
+                          {getStatusBadge(report.status)}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {report.authors}
+                        </TableCell>
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -461,7 +581,8 @@ export default function Page() {
                 </Table>
               )}
             </CardContent>
-          </Card>
+          </>
+        </Card>
         </TabsContent>
 
         <TabsContent value="pdfs" className="space-y-4">
