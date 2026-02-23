@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function AccountPage() {
   const [loading, setLoading] = useState(true);
@@ -166,7 +167,10 @@ export default function AccountPage() {
   if (loading) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <p className="text-muted-foreground">Loading...</p>
+        <div className="flex flex-col items-center gap-3">
+          <Spinner className="size-12" aria-label="loading-profile"/>
+          <p className="text-xl">Loading profile...</p>
+        </div>
       </div>
     );
   }

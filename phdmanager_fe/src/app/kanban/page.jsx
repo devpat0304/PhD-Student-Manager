@@ -59,6 +59,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 
 
 const columns = [
@@ -297,7 +298,7 @@ function TaskCard({ task, columnId, index, onEdit, onDelete }) {
   );
 }
 
-function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
+function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask, loadingState }) {
   const { setNodeRef, isOver } = useDroppable({
     id: column.id,
     data: {
@@ -311,9 +312,18 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
       <CardHeader className="gap-3">
         <div className="flex items-center gap-2">
           <CardTitle className="text-base font-semibold">{column.title}</CardTitle>
-          <Badge variant="secondary" className="rounded-full">
-            {tasks.length}
-          </Badge>
+          { loadingState ? (
+            <>
+              <Skeleton className="h-[22px] w-[25.7812px] rounded-full" />
+            </>
+          ) : (
+          <>
+            <Badge variant="secondary" className="rounded-full">
+              {tasks.length}
+            </Badge>
+          </>
+          )
+          }
         </div>
         <CardDescription>{column.description}</CardDescription>
         <CardAction>
@@ -342,7 +352,11 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
               isOver ? "rounded-lg border border-dashed border-primary/50 bg-muted/40" : ""
             }`}
           >
-            {tasks.length ? (
+            { loadingState ? (
+              <>
+                <Skeleton className="aspect-video w-full" />
+              </>
+            ) : tasks.length ? (
               tasks.map((task, index) => (
                 <TaskCard
                   key={task.id}
@@ -847,6 +861,7 @@ export default function Page() {
                 onAddTask={() => handleAddButtonClick(column.id)}
                 onEditTask={handleEditTask}
                 onDeleteTask={handleDeleteTask}
+                loadingState={loading}
               />
             ))}
           </div>

@@ -20,6 +20,9 @@ import { useDropzone } from "react-dropzone";
 import { IconCloudUpload } from "@tabler/icons-react";
 import { FileText, Eye, Pencil, Trash2, MoreVertical, Download } from "lucide-react";
 import { addPaper, getPapers, deletePaper, updatePaper } from "@/backend/repositories/docRepository.js";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner"
+
 
 export default function Page() {
   const [papers, setPapers] = useState([]);
@@ -31,6 +34,9 @@ export default function Page() {
   const [pdfUrl, setPdfUrl] = useState(null);
   const [viewingPDF, setViewingPDF] = useState(null);
   const [editingPaper, setEditingPaper] = useState(null);
+  const [totalPapers, setTotalPapers] = useState(0);
+  const [acceptedPapers, setAcceptedPapers] = useState(0);
+  const [underReviewPapers, setUnderReviewPapers] = useState(0);
 
   const [newPaper, setNewPaper] = useState({
     title: "",
@@ -42,23 +48,14 @@ export default function Page() {
     abstract: ""
   });
 
-  useEffect(() => {
-    const getSession = async () => {
-      const { data } = await supabase.auth.getSession();
-      setSession(data.session);
-      if (data.session) {
-        fetchUploadedPDFs(data.session.user.id);
-      }
-    };
-    getSession();
-    loadPapers();
-  }, []);
-
   const loadPapers = async () => {
     setLoading(true);
     const { success, data, error } = await getPapers();
     if (success) {
       setPapers(data);
+      setTotalPapers(papers.length);
+      setAcceptedPapers(papers.filter(p => p.status === 'accepted').length);
+      setUnderReviewPapers(papers.filter(p => p.status === 'under-review' || p.status === 'submitted').length);
     } else {
       console.error("Error loading papers:", error);
     }
@@ -87,6 +84,22 @@ export default function Page() {
       console.error("Exception fetching PDFs:", err);
     }
   };
+
+
+  useEffect(() => {
+    const getSession = async () => {
+      const { data } = await supabase.auth.getSession();
+      setSession(data.session);
+      if (data.session) {
+        await Promise.all([
+        fetchUploadedPDFs(data.session.user.id),
+        loadPapers()
+        ]);
+      }
+    };
+    getSession();
+  }, []);
+
 
   const onDrop = useCallback((acceptedFiles) => {
     setFiles(prev => [...prev, ...acceptedFiles]);
@@ -268,9 +281,6 @@ export default function Page() {
     }
   };
 
-  const totalPapers = papers.length;
-  const acceptedPapers = papers.filter(p => p.status === 'accepted').length;
-  const underReviewPapers = papers.filter(p => p.status === 'under-review' || p.status === 'submitted').length;
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -283,6 +293,40 @@ export default function Page() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        { loading && (!totalPapers || !approvedPapers || !underReviewPapers) ? (
+          <>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Papers</CardTitle>
+                <Skeleton className="h-[32px] w-[20px]" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">All submissions tracked</p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Accepted</CardTitle>
+                <Skeleton className="h-[32px] w-[20px]" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">Successfully published</p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Under Review</CardTitle>
+                <Skeleton className="h-[32px] w-[20px]" />
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-muted-foreground">Awaiting decisions</p>
+            </CardContent>
+          </Card>
+        </>
+        ) : (
+        <>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Papers</CardTitle>
@@ -312,6 +356,8 @@ export default function Page() {
             <p className="text-xs text-muted-foreground">Awaiting decisions</p>
           </CardContent>
         </Card>
+      </>
+    )}
       </div>
 
       <Tabs defaultValue="papers" className="space-y-4">
@@ -329,7 +375,12 @@ export default function Page() {
               <CardDescription>Track all your research paper submissions and their status</CardDescription>
             </CardHeader>
             <CardContent>
-              {papers.length === 0 ? (
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-8">
+                <span className="text-lg">Loading Papers...</span>
+                <Spinner className="size-8" />
+              </div>
+              ) : papers.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-muted-foreground mb-4">No papers submitted yet</p>
                   <p className="text-sm text-muted-foreground">Add your first paper submission to start tracking your research progress</p>
@@ -389,7 +440,8 @@ export default function Page() {
                     ))}
                   </TableBody>
                 </Table>
-              )}
+              )
+            }
             </CardContent>
           </Card>
         </TabsContent>
