@@ -38,6 +38,13 @@ import data from "./data.json"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import {
+  arrayMove,
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  sortableKeyboardCoordinates,
+} from "@dnd-kit/sortable";
 
 export default function Page() {
 
@@ -58,6 +65,7 @@ export default function Page() {
   const [totalReports, setTotalReports] = React.useState(0);
   const [approvedReports, setApprovedReports] = React.useState(0);
   const [underReviewReports, setUnderReviewReports] = React.useState(0);
+  const [papers, setPapers] = React.useState([]);
   const [totalPapers, setTotalPapers] = React.useState(0);
   const [acceptedPapers, setAcceptedPapers] = React.useState(0);
   const [underReviewPapers, setUnderReviewPapers] = React.useState(0);
@@ -131,17 +139,135 @@ export default function Page() {
     await loadPapers();
   }
 
-  const WorkItemRender = () => {
-    return (
-      <>
+function TaskCard({ task, columnId, index, onEdit, onDelete }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: task.id,
+    data: {
+      type: "task",
+      columnId,
+      index,
+    },
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  const priority = priorityStyles[task.priority] ?? priorityStyles.medium;
+  const dueDateLabel = formatDueDate(task.dueDate);
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={`border-border/60 hover:border-primary/40 focus-within:border-primary/40 focus-within:shadow-md rounded-lg border bg-card/50 p-4 shadow-sm transition-all duration-200 cursor-grab active:cursor-grabbing select-none ${
+        isDragging ? "border-primary/60 shadow-xl opacity-90 scale-[1.02] rotate-1" : ""
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1">
+          <p className="text-sm font-medium leading-tight">{task.title}</p>
+        </div>
+        <div className="flex gap-1 items-center" onPointerDown={(e) => e.stopPropagation()}>
+          <Badge variant={priority.variant} className="uppercase tracking-wide">
+            {priority.label}
+          </Badge>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 cursor-pointer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(task);
+                }}
+              >
+                <Pencil className="h-3 w-3 mr-2" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(task);
+                }}
+                className="text-destructive"
+              >
+                <Trash2 className="h-3 w-3 mr-2" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        {dueDateLabel ? <span>Due {dueDateLabel}</span> : <span>No due date</span>}
+        {(task.assignees?.length > 0 || task.assignee) && (
+          <>
+            <span>•</span>
+            {task.assignees?.length > 0 ? (
+              task.assignees.map((name) => (
+                <Badge key={name} variant="outline" className="text-[11px]">
+                  {name}
+                </Badge>
+              ))
+            ) : task.assignee ? (
+              <Badge variant="outline" className="text-[11px]">
+                {task.assignee}
+              </Badge>
+            ) : null}
+          </>
+        )}
+      </div>
+      {task.tags?.length ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {task.tags.map((tag) => (
+            <Badge key={tag} variant="outline" className="text-[11px]">
+              {tag}
+            </Badge>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: column.id,
+    data: {
+      type: "column",
+      columnId: column.id,
+    },
+  });
+
+  return (
+    <Card className="flex h-full flex-col">
       <CardHeader className="gap-3">
         <div className="flex items-center gap-2">
-          <CardTitle className="text-base font-semibold">In Progress</CardTitle>
+          <CardTitle className="text-base font-semibold">{column.title}</CardTitle>
           <Badge variant="secondary" className="rounded-full">
-            {workItemCount}
+            {tasks.length}
           </Badge>
         </div>
-        <CardDescription>{inProgressWorkItems.description}</CardDescription>
+        <CardDescription>{column.description}</CardDescription>
         <CardAction>
           <DialogTrigger asChild>
             <Button
@@ -149,7 +275,7 @@ export default function Page() {
               variant="ghost"
               size="icon"
               onClick={onAddTask}
-              aria-label={`Add task to In Progress`}
+              aria-label={`Add task to ${column.title}`}
             >
               <PlusIcon className="size-4" />
             </Button>
@@ -159,7 +285,7 @@ export default function Page() {
       <CardContent className="flex flex-1 flex-col pb-6">
         <SortableContext
           id={column.id}
-          items={inProgressWorkItems.map((wi) => wi.id)}
+          items={tasks.map((task) => task.id)}
           strategy={verticalListSortingStrategy}
         >
           <div
@@ -168,11 +294,11 @@ export default function Page() {
               isOver ? "rounded-lg border border-dashed border-primary/50 bg-muted/40" : ""
             }`}
           >
-            {inProgressWorkItems.length ? (
-              inProgressWorkItems.map((wi, index) => (
+            {tasks.length ? (
+              tasks.map((task, index) => (
                 <TaskCard
-                  key={wi.id}
-                  task={wi}
+                  key={task.id}
+                  task={task}
                   columnId={column.id}
                   index={index}
                   onEdit={onEditTask}
@@ -188,9 +314,10 @@ export default function Page() {
           </div>
         </SortableContext>
       </CardContent>
-      </>
-    )
-  }
+    </Card>
+  );
+}
+
   React.useEffect(() => {
     async function fetchUser() {
       setDashboardLoading(true);
@@ -261,11 +388,6 @@ export default function Page() {
                     <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
                       {classes.length} Total Courses
                     </CardTitle>
-                    <CardAction>
-                      <Badge variant="outline">
-                        +12.5%
-                      </Badge>
-                    </CardAction>
                   
                   </CardContent>
                   ) : (<CardContent>No courses found</CardContent>)}
@@ -276,7 +398,7 @@ export default function Page() {
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      className="cursor-pointer flex justify-center w-1/3"
+                      className="cursor-pointer flex justify-center w-1/2"
                       onClick={() => window.location.href = "/classes"}
                     >
                       Manage Courses
@@ -291,11 +413,6 @@ export default function Page() {
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
                   {totalReports} Total Reports
                 </CardTitle>
-                <CardAction>
-                  <Badge variant="outline">
-                    +12.5%
-                  </Badge>
-                </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
                 <div className="grid grid-rows gap-2 text-muted-foreground">
@@ -305,7 +422,7 @@ export default function Page() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="cursor-pointer flex justify-center w-1/3"
+                  className="cursor-pointer flex justify-center w-1/2"
                   onClick={() => window.location.href = "/reports"}
                 >
                   View Reports
@@ -320,11 +437,6 @@ export default function Page() {
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
                   {totalPapers} Total Papers
                 </CardTitle>
-                <CardAction>
-                  <Badge variant="outline">
-                    +12.5%
-                  </Badge>
-                </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
                 <div className="grid grid-rows gap-2 text-muted-foreground">
@@ -334,7 +446,7 @@ export default function Page() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="cursor-pointer flex justify-center w-1/3"
+                  className="cursor-pointer flex justify-center w-1/2"
                   onClick={() => window.location.href = "/papers"}
                 >
                   View Papers
@@ -344,7 +456,26 @@ export default function Page() {
           </div>
           <div className="group transition-all duration-300">
             <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
-                  <WorkItemRender/>
+              <CardContent className="flex flex-1 flex-col pb-6">
+                <SortableContext
+                  id="in-progress"
+                  items={inProgressWorkItems.map((wi) => wi.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+          <div className="grid gap-4 px-4 pb-6 md:grid-cols-2 xl:grid-cols-4 lg:px-6">
+            {inProgressWorkItems.map((column) => (
+              <KanbanColumn
+                key={column.id}
+                column={column}
+                tasks={tasksByColumn[column.id] ?? []}
+                onAddTask={() => handleAddButtonClick(column.id)}
+                onEditTask={handleEditTask}
+                onDeleteTask={handleDeleteTask}
+              />
+            ))}
+          </div>
+                </SortableContext>
+              </CardContent>
             </Card>
           </div>
           <div className="group transition-all duration-300">
@@ -354,11 +485,6 @@ export default function Page() {
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
                   n Total Papers
                 </CardTitle>
-                <CardAction>
-                  <Badge variant="outline">
-                    +12.5%
-                  </Badge>
-                </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
                 <div className="grid grid-rows gap-2 text-muted-foreground">
@@ -368,7 +494,7 @@ export default function Page() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="cursor-pointer flex justify-center w-1/3"
+                  className="cursor-pointer flex justify-center w-1/2"
                   onClick={() => window.location.href = "/papers"}
                 >
                   View Papers
@@ -383,11 +509,6 @@ export default function Page() {
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
                   n Total Papers
                 </CardTitle>
-                <CardAction>
-                  <Badge variant="outline">
-                    +12.5%
-                  </Badge>
-                </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
                 <div className="grid grid-rows gap-2 text-muted-foreground">
@@ -396,7 +517,7 @@ export default function Page() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="cursor-pointer flex justify-center w-1/3"
+                  className="cursor-pointer flex justify-center w-1/2"
                   onClick={() => window.location.href = "/server-reservations"}
                 >
                   Start New Reservation
@@ -411,11 +532,6 @@ export default function Page() {
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
                   n Total Papers
                 </CardTitle>
-                <CardAction>
-                  <Badge variant="outline">
-                    +12.5%
-                  </Badge>
-                </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
                 <div className="grid grid-rows gap-2 text-muted-foreground">
@@ -424,7 +540,7 @@ export default function Page() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="cursor-pointer flex justify-center w-1/3"
+                  className="cursor-pointer flex justify-center w-1/2"
                   onClick={() => window.location.href = "/equipment-reservations"}
                 >
                   Start New Reservation
