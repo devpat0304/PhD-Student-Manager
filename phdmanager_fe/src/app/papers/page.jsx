@@ -31,6 +31,9 @@ export default function Page() {
   const [pdfUrl, setPdfUrl] = useState(null);
   const [viewingPDF, setViewingPDF] = useState(null);
   const [editingPaper, setEditingPaper] = useState(null);
+  const [totalPapers, setTotalPapers] = useState(0);
+  const [acceptedPapers, setAcceptedPapers] = useState(0);
+  const [underReviewPapers, setUnderReviewPapers] = useState(0);
 
   const [newPaper, setNewPaper] = useState({
     title: "",
@@ -59,6 +62,9 @@ export default function Page() {
     const { success, data, error } = await getPapers();
     if (success) {
       setPapers(data);
+      setTotalPapers(papers.length);
+      setAcceptedPapers(papers.filter(p => p.status === 'accepted').length);
+      setUnderReviewPapers(papers.filter(p => p.status === 'under-review' || p.status === 'submitted').length);
     } else {
       console.error("Error loading papers:", error);
     }
@@ -268,9 +274,6 @@ export default function Page() {
     }
   };
 
-  const totalPapers = papers.length;
-  const acceptedPapers = papers.filter(p => p.status === 'accepted').length;
-  const underReviewPapers = papers.filter(p => p.status === 'under-review' || p.status === 'submitted').length;
 
   return (
     <div className="container mx-auto p-6 space-y-6">

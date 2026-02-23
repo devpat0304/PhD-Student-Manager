@@ -1,17 +1,33 @@
 "use client"
-import { AppSidebar } from "@/components/app-sidebar"
-import { ChartAreaInteractive } from "@/components/chart-area-interactive"
-import { DataTable } from "@/components/data-table"
-import { SectionCards } from "@/components/section-cards"
-import { SiteHeader } from "@/components/site-header"
+// import { AppSidebar } from "@/components/app-sidebar"
+// import { ChartAreaInteractive } from "@/components/chart-area-interactive"
+// import { DataTable } from "@/components/data-table"
+// import { SectionCards } from "@/components/section-cards"
+// import { SiteHeader } from "@/components/site-header"
+import { fetchClasses } from "../api/classes";
+import { getReports } from '@/backend/repositories/docRepository';
+import { getPapers } from "@/backend/repositories/docRepository";
+import { fetchWorkItems } from "../api/work_items";
+
 import {
   Card,
   CardAction,
+  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   SidebarInset,
   SidebarProvider,
@@ -31,6 +47,150 @@ export default function Page() {
   });
   const [dashboardLoading, setDashboardLoading] = React.useState(false);
 
+  // main dashboard data
+  const [classes, setClasses] = React.useState([]);
+  const [reports, setReports] = React.useState([]);
+  
+  const [year, setYear] = React.useState(new Date().getFullYear());
+  const [semester, setSemester] = React.useState("Spring");
+
+  // counter data
+  const [totalReports, setTotalReports] = React.useState(0);
+  const [approvedReports, setApprovedReports] = React.useState(0);
+  const [underReviewReports, setUnderReviewReports] = React.useState(0);
+  const [totalPapers, setTotalPapers] = React.useState(0);
+  const [acceptedPapers, setAcceptedPapers] = React.useState(0);
+  const [underReviewPapers, setUnderReviewPapers] = React.useState(0);
+  const [inProgressWorkItems, setInProgressWorkItems] = React.useState([]);
+  const [workItemCount, setWorkItemCount] = React.useState(0);
+
+  const loadClasses = async() => {
+      setDashboardLoading(true);
+      try{
+          const data = await fetchClasses(year, semester);
+          setClasses(data);
+      }catch(error){
+          setClasses([]);
+          console.error("Error fetching classes:", error);
+      }finally{
+          setDashboardLoading(false);
+      }
+  }
+
+  const fetchReports = async () => {
+    const result = await getReports()
+    if (result.success) {
+      // Map database fields to component fields
+      const mappedReports = result.data.map(r => ({
+        id: r.id,
+        title: r.title,
+        type: r.report_type,
+        submissionDate: r.submission_date ? new Date(r.submission_date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : '',
+        submissionDateRaw: r.submission_date, // Keep raw date for editing
+        status: r.status,
+        authors: r.authors,
+        summary: r.summary,
+        fileName: r.file_name,
+        authorId: r.author_id,
+        authorName: r.authorName || r.profiles?.full_name || 'Unknown',
+        coAuthorIds: r.co_author_ids || [] // Map co-author IDs from database
+      })) 
+
+      setTotalReports(reports.length);
+      setApprovedReports(reports.filter(r => r.status === 'approved').length);
+      setUnderReviewReports(reports.filter(r => r.status === 'under-review' || r.status === 'submitted').length);
+      setReports(mappedReports)
+    } else {
+      console.error('Error fetching reports:', result.error)
+    }
+  }
+
+  const loadPapers = async () => {
+    setDashboardLoading(true);
+    const { success, data, error } = await getPapers();
+    if (success) {
+      setPapers(data);
+      setTotalPapers(papers.length);
+      setAcceptedPapers(papers.filter(p => p.status === 'accepted').length);
+      setUnderReviewPapers(papers.filter(p => p.status === 'under-review' || p.status === 'submitted').length);
+    } else {
+      console.error("Error loading papers:", error);
+    }
+    setDashboardLoading(false);
+  };
+
+  const getWorkItems = async () => {
+    const res = await fetchWorkItems();
+    setInProgressWorkItems(res.filter(r => r.status === 'in-progress'));
+    setWorkItemCount(res.filter(r => r.status === 'in-progress').length);
+  }
+
+  async function getUserDashboard() {
+    await loadClasses();
+    await fetchReports();
+    await loadPapers();
+  }
+
+  const WorkItemRender = () => {
+    return (
+      <>
+      <CardHeader className="gap-3">
+        <div className="flex items-center gap-2">
+          <CardTitle className="text-base font-semibold">In Progress</CardTitle>
+          <Badge variant="secondary" className="rounded-full">
+            {workItemCount}
+          </Badge>
+        </div>
+        <CardDescription>{inProgressWorkItems.description}</CardDescription>
+        <CardAction>
+          <DialogTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onAddTask}
+              aria-label={`Add task to In Progress`}
+            >
+              <PlusIcon className="size-4" />
+            </Button>
+          </DialogTrigger>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col pb-6">
+        <SortableContext
+          id={column.id}
+          items={inProgressWorkItems.map((wi) => wi.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          <div
+            ref={setNodeRef}
+            className={`flex flex-1 flex-col gap-3 ${
+              isOver ? "rounded-lg border border-dashed border-primary/50 bg-muted/40" : ""
+            }`}
+          >
+            {inProgressWorkItems.length ? (
+              inProgressWorkItems.map((wi, index) => (
+                <TaskCard
+                  key={wi.id}
+                  task={wi}
+                  columnId={column.id}
+                  index={index}
+                  onEdit={onEditTask}
+                  onDelete={onDeleteTask}
+                />
+              ))
+            ) : (
+              <div className="border-border/50 text-muted-foreground mx-1 flex flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-muted/40 py-10 text-sm">
+                <span>No tasks here yet.</span>
+                <span>Use the + button to create one.</span>
+              </div>
+            )}
+          </div>
+        </SortableContext>
+      </CardContent>
+      </>
+    )
+  }
   React.useEffect(() => {
     async function fetchUser() {
       setDashboardLoading(true);
@@ -74,7 +234,10 @@ export default function Page() {
     }
 
     fetchUser();
+    getUserDashboard();
   }, []);
+
+
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-2 p-4 md:p-6 lg:p-8">
@@ -89,34 +252,36 @@ export default function Page() {
 
         <div className="p-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <div className="group transition-all duration-300">
-            <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
+            <Card className="@container/card  shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
               <CardHeader>
                 <CardDescription>Upcoming Courses</CardDescription>
-                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  $1,250.00
-                </CardTitle>
-                <CardAction>
-                  <Badge variant="outline">
-                    +12.5%
-                  </Badge>
-                </CardAction>
               </CardHeader>
-              <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                <div className="line-clamp-1 flex gap-2 font-medium">
-                  Trending up this month
-                </div>
-                <div className="text-muted-foreground">
-                  Visitors for the last 6 months
-                </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="cursor-pointer flex justify-center w-1/3"
-                  onClick={() => window.location.href = "/classes"}
-                >
-                  Manage Courses
-                </Button>
-              </CardFooter>
+                {classes.length > -1 ? (
+                  <CardContent>
+                    <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                      {classes.length} Total Courses
+                    </CardTitle>
+                    <CardAction>
+                      <Badge variant="outline">
+                        +12.5%
+                      </Badge>
+                    </CardAction>
+                  
+                  </CardContent>
+                  ) : (<CardContent>No courses found</CardContent>)}
+                  <CardFooter className="flex-col items-start gap-1.5 text-sm">
+                    <div className="text-muted-foreground">
+                      {}
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="cursor-pointer flex justify-center w-1/3"
+                      onClick={() => window.location.href = "/classes"}
+                    >
+                      Manage Courses
+                    </Button>
+                  </CardFooter>
             </Card>
           </div>
           <div className="group transition-all duration-300">
@@ -124,7 +289,7 @@ export default function Page() {
               <CardHeader>
                 <CardDescription>Reports</CardDescription>
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  n Total Reports
+                  {totalReports} Total Reports
                 </CardTitle>
                 <CardAction>
                   <Badge variant="outline">
@@ -133,12 +298,9 @@ export default function Page() {
                 </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                <div className="line-clamp-1 flex gap-2 font-medium">
-                  Trending up this month
-                </div>
                 <div className="grid grid-rows gap-2 text-muted-foreground">
-                  <div>n Reports Approved</div>
-                  <div>n Reports Under Review</div>
+                  <div>{approvedReports} Reports Approved</div>
+                  <div>{underReviewReports} Reports Under Review</div>
                 </div>
                 <Button 
                   variant="outline" 
@@ -156,7 +318,7 @@ export default function Page() {
               <CardHeader>
                 <CardDescription>Papers</CardDescription>
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  n Total Papers
+                  {totalPapers} Total Papers
                 </CardTitle>
                 <CardAction>
                   <Badge variant="outline">
@@ -165,12 +327,9 @@ export default function Page() {
                 </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                <div className="line-clamp-1 flex gap-2 font-medium">
-                  Trending up this month
-                </div>
                 <div className="grid grid-rows gap-2 text-muted-foreground">
-                  <div>n Papers Accepted</div>
-                  <div>n Papers Under Review</div>
+                  <div>{acceptedPapers} Papers Accepted</div>
+                  <div>{underReviewPapers} Papers Under Review</div>
                 </div>
                 <Button 
                   variant="outline" 
@@ -185,34 +344,7 @@ export default function Page() {
           </div>
           <div className="group transition-all duration-300">
             <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
-              <CardHeader>
-                <CardDescription>Work Items in Progress</CardDescription>
-                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  n Total Papers
-                </CardTitle>
-                <CardAction>
-                  <Badge variant="outline">
-                    +12.5%
-                  </Badge>
-                </CardAction>
-              </CardHeader>
-              <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                <div className="line-clamp-1 flex gap-2 font-medium">
-                  Trending up this month
-                </div>
-                <div className="grid grid-rows gap-2 text-muted-foreground">
-                  <div>n Papers Accepted</div>
-                  <div>n Papers Under Review</div>
-                </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="cursor-pointer flex justify-center w-1/3"
-                  onClick={() => window.location.href = "/kanban"}
-                >
-                  View All Work Items
-                </Button>
-              </CardFooter>
+                  <WorkItemRender/>
             </Card>
           </div>
           <div className="group transition-all duration-300">
@@ -229,9 +361,6 @@ export default function Page() {
                 </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                <div className="line-clamp-1 flex gap-2 font-medium">
-                  Trending up this month
-                </div>
                 <div className="grid grid-rows gap-2 text-muted-foreground">
                   <div>n Papers Accepted</div>
                   <div>n Papers Under Review</div>
@@ -261,9 +390,6 @@ export default function Page() {
                 </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                <div className="line-clamp-1 flex gap-2 font-medium">
-                  Trending up this month
-                </div>
                 <div className="grid grid-rows gap-2 text-muted-foreground">
                   <div>No current reservations.</div>
                 </div>
@@ -292,9 +418,6 @@ export default function Page() {
                 </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                <div className="line-clamp-1 flex gap-2 font-medium">
-                  Trending up this month
-                </div>
                 <div className="grid grid-rows gap-2 text-muted-foreground">
                   <div>Reserved until 5pm CT today</div>
                 </div>

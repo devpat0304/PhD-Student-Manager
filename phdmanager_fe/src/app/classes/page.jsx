@@ -175,7 +175,7 @@ export default function Page() {
                 </div>
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button size="lg">Add Class</Button>
+                        <Button size="lg" className="cursor-pointer">Add Class</Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
@@ -291,7 +291,7 @@ export default function Page() {
                         value={semester}
                         onValueChange={(value) => setSemester(value)}
                     >
-                        <SelectTrigger className="w-32 bg-white border border-gray-300">
+                        <SelectTrigger className="w-32 bg-white border border-gray-300 cursor-pointer">
                             <SelectValue placeholder="Select Semester" />
                         </SelectTrigger>
                         <SelectContent>
@@ -304,7 +304,7 @@ export default function Page() {
                         value={year.toString()}
                         onValueChange={(value) => setYear(parseInt(value))}
                     >
-                        <SelectTrigger className="w-32 bg-white border border-gray-300">
+                        <SelectTrigger className="w-32 bg-white border border-gray-300 cursor-pointer">
                             <SelectValue placeholder="Select Year" />  
                         </SelectTrigger>
                         <SelectContent>
