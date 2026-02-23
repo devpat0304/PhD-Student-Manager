@@ -73,15 +73,12 @@ export default function Page() {
   const [workItemCount, setWorkItemCount] = React.useState(0);
 
   const loadClasses = async() => {
-      setDashboardLoading(true);
       try{
           const data = await fetchClasses(year, semester);
           setClasses(data);
       }catch(error){
           setClasses([]);
           console.error("Error fetching classes:", error);
-      }finally{
-          setDashboardLoading(false);
       }
   }
 
@@ -114,7 +111,6 @@ export default function Page() {
   }
 
   const loadPapers = async () => {
-    setDashboardLoading(true);
     const { success, data, error } = await getPapers();
     if (success) {
       setPapers(data);
@@ -124,7 +120,6 @@ export default function Page() {
     } else {
       console.error("Error loading papers:", error);
     }
-    setDashboardLoading(false);
   };
 
   const getWorkItems = async () => {
@@ -482,22 +477,19 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
             <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
               <CardHeader>
                 <CardDescription>Travel & Reimbursements</CardDescription>
-                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  n Total Papers
-                </CardTitle>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
                 <div className="grid grid-rows gap-2 text-muted-foreground">
-                  <div>n Papers Accepted</div>
-                  <div>n Papers Under Review</div>
+                  <div>Text</div>
+                  <div>Text</div>
                 </div>
                 <Button 
                   variant="outline" 
                   size="sm" 
                   className="cursor-pointer flex justify-center w-1/2"
-                  onClick={() => window.location.href = "/papers"}
+                  onClick={() => globalThis.location.href = "/travelreimb"}
                 >
-                  View Papers
+                  View Reimbursments
                 </Button>
               </CardFooter>
             </Card>
@@ -507,7 +499,7 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
               <CardHeader>
                 <CardDescription>Server reservations</CardDescription>
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  n Total Papers
+                  Text
                 </CardTitle>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
@@ -530,7 +522,7 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
               <CardHeader>
                 <CardDescription>Equipment reservations</CardDescription>
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  n Total Papers
+                  Text
                 </CardTitle>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
