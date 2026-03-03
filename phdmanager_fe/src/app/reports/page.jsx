@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Eye, Trash2, MoreVertical, Download, Pencil, X } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner"
 
 export default function Page() {
   const [session, setSession] = useState(null)
@@ -460,53 +461,11 @@ export default function Page() {
             </CardHeader>
 
             <CardContent>
-              {loading ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Title</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Submission Date</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Authors</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow >
-                      <TableCell>
-                        <div>
-                          <Skeleton className="h-[22px] w-[87.4px]" />
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <Skeleton className="h-[22px] w-[51.24px]" />
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <Skeleton className="h-[22px] w-[127.05px]" />
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <Skeleton className="h-[22px] w-[73.95px]" />
-                        </div>                  
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <Skeleton className="h-[22px] w-[136.62px]" />
-                        </div>                     
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <Skeleton className="h-[22px] w-[38px]" />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
+              { loading ? (
+                <div className="flex flex-col items-center justify-center py-8">
+                  <span className="text-lg">Loading Reports...</span>
+                  <Spinner className="size-8" />
+                </div>
               ) : reports.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-muted-foreground mb-4">
