@@ -8,6 +8,7 @@ import { fetchClasses } from "../api/classes";
 import { getReports } from '@/backend/repositories/docRepository';
 import { getPapers } from "@/backend/repositories/docRepository";
 import { fetchWorkItems } from "../api/work_items";
+import { IconDatabase } from "@tabler/icons-react";
 
 import {
   Card,
@@ -34,7 +35,6 @@ import {
 } from "@/components/ui/sidebar"
 import * as React from "react";
 import { supabase } from "@/supabase/superBaseClient"
-import data from "./data.json"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -71,6 +71,7 @@ export default function Page() {
   const [underReviewPapers, setUnderReviewPapers] = React.useState(0);
   const [inProgressWorkItems, setInProgressWorkItems] = React.useState([]);
   const [workItemCount, setWorkItemCount] = React.useState(0);
+  const [navItems, setNavItems] = React.useState([]);
 
   const loadClasses = async() => {
       try{
@@ -336,7 +337,7 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
           // Filter nav items based on role
           if (profile.role === "supervisor") {
             setNavItems([
-              ...data.navMain,
+              ...navItems,
               {
                 title: "Lab Management",
                 url: "lab-management",
