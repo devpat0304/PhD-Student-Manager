@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getExpenses, addExpense, deleteExpense, uploadReceipt, getReceiptUrl } from "@/backend/repositories/docRepository";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner"
 
 export default function Page() {
   const [expenses, setExpenses] = useState([]);
@@ -19,6 +21,9 @@ export default function Page() {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState(null);
   const [receiptUrl, setReceiptUrl] = useState(null);
+  const [totalExpenses, setTotalExpenses] = useState(0);
+  const [approvedExpenses, setApprovedExpenses] = useState(0);
+  const [pendingExpenses, setPendingExpenses] = useState(0);
 
   const [newExpense, setNewExpense] = useState({
     title: "",
@@ -28,21 +33,26 @@ export default function Page() {
     description: ""
   });
 
-  // Fetch expenses on mount
-  useEffect(() => {
-    fetchExpenses();
-  }, []);
-
   const fetchExpenses = async () => {
     setLoading(true);
     const result = await getExpenses();
     if (result.success) {
       setExpenses(result.data);
+      setTotalExpenses(expenses.reduce((sum, expense) => sum + parseFloat(expense.amount || 0), 0));
+      setApprovedExpenses(expenses.filter(e => e.status === 'approved').reduce((sum, expense) => sum + parseFloat(expense.amount || 0), 0));
+      setPendingExpenses(expenses.filter(e => e.status === 'pending' || e.status === 'reviewing').reduce((sum, expense) => sum + parseFloat(expense.amount || 0), 0));
+
     } else {
       console.error("Failed to fetch expenses:", result.error);
     }
     setLoading(false);
   };
+
+
+  // Fetch expenses on mount
+  useEffect(() => {
+    fetchExpenses();
+  }, []);
 
   const handleSubmitExpense = async (e) => {
     e.preventDefault();
@@ -137,10 +147,6 @@ export default function Page() {
     return new Date(dateString).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
   };
 
-  const totalExpenses = expenses.reduce((sum, expense) => sum + parseFloat(expense.amount || 0), 0);
-  const approvedExpenses = expenses.filter(e => e.status === 'approved').reduce((sum, expense) => sum + parseFloat(expense.amount || 0), 0);
-  const pendingExpenses = expenses.filter(e => e.status === 'pending' || e.status === 'reviewing').reduce((sum, expense) => sum + parseFloat(expense.amount || 0), 0);
-
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
@@ -152,35 +158,71 @@ export default function Page() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
-            <span className="text-2xl font-bold">${totalExpenses.toFixed(2)}</span>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-muted-foreground">All submitted expenses</p>
-          </CardContent>
-        </Card>
+        { loading ? (        
+          <>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+                  <Skeleton className="h-[32px] w-[80px]" />
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-muted-foreground">All submitted expenses</p>
+                </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Approved</CardTitle>
-            <span className="text-2xl font-bold text-green-600">${approvedExpenses.toFixed(2)}</span>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-muted-foreground">Ready for reimbursement</p>
-          </CardContent>
-        </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Approved</CardTitle>
+                  <Skeleton className="h-[32px] w-[80px]" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">Ready for reimbursement</p>
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-            <span className="text-2xl font-bold text-yellow-600">${pendingExpenses.toFixed(2)}</span>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-muted-foreground">Under review</p>
-          </CardContent>
-        </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Pending</CardTitle>
+                  <Skeleton className="h-[32px] w-[80px]" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">Under review</p>
+              </CardContent>
+            </Card>
+          </>
+        ) : (
+          <>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+                <span className="text-2xl font-bold">${totalExpenses.toFixed(2)}</span>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">All submitted expenses</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Approved</CardTitle>
+                <span className="text-2xl font-bold text-green-600">${approvedExpenses.toFixed(2)}</span>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">Ready for reimbursement</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Pending</CardTitle>
+                <span className="text-2xl font-bold text-yellow-600">${pendingExpenses.toFixed(2)}</span>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">Under review</p>
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
 
       <Tabs defaultValue="expenses" className="space-y-4">
@@ -198,7 +240,10 @@ export default function Page() {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <p className="text-center text-muted-foreground py-4">Loading expenses...</p>
+              <div className="flex flex-col items-center justify-center py-8">
+                <span className="text-lg">Loading Expenses...</span>
+                <Spinner className="size-8" />
+              </div>              
               ) : expenses.length === 0 ? (
                 <p className="text-center text-muted-foreground py-4">No expenses submitted yet.</p>
               ) : (

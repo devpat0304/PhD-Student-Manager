@@ -5,8 +5,7 @@
 // import { SectionCards } from "@/components/section-cards"
 // import { SiteHeader } from "@/components/site-header"
 import { fetchClasses } from "../api/classes";
-import { getReports } from '@/backend/repositories/docRepository';
-import { getPapers } from "@/backend/repositories/docRepository";
+import { getReports, getPapers } from '@/backend/repositories/docRepository';
 import { fetchWorkItems } from "../api/work_items";
 import { IconDatabase } from "@tabler/icons-react";
 
@@ -133,6 +132,7 @@ export default function Page() {
     await loadClasses();
     await fetchReports();
     await loadPapers();
+    await getWorkItems();
   }
 
 function TaskCard({ task, columnId, index, onEdit, onDelete }) {
@@ -458,18 +458,18 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
                   items={inProgressWorkItems.map((wi) => wi.id)}
                   strategy={verticalListSortingStrategy}
                 >
-          <div className="grid gap-4 px-4 pb-6 md:grid-cols-2 xl:grid-cols-4 lg:px-6">
-            {inProgressWorkItems.map((column) => (
-              <KanbanColumn
-                key={column.id}
-                column={column}
-                tasks={tasksByColumn[column.id] ?? []}
-                onAddTask={() => handleAddButtonClick(column.id)}
-                onEditTask={handleEditTask}
-                onDeleteTask={handleDeleteTask}
-              />
-            ))}
-          </div>
+                <div className="grid gap-4 px-4 pb-6 md:grid-cols-2 xl:grid-cols-4 lg:px-6">
+                  {inProgressWorkItems.map((column) => (
+                    <KanbanColumn
+                      key={column.id}
+                      column={column}
+                      tasks={tasksByColumn[column.id] ?? []}
+                      onAddTask={() => handleAddButtonClick(column.id)}
+                      onEditTask={handleEditTask}
+                      onDeleteTask={handleDeleteTask}
+                    />
+                  ))}
+                </div>
                 </SortableContext>
               </CardContent>
             </Card>

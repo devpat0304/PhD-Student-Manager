@@ -20,8 +20,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { format } from "date-fns";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function Page() {
+  const [loading, setLoading] = useState(false);
   const [selectedServer, setSelectedServer] = useState(null);
   const [serverList, setServerList] = useState([]);
   const [reservations, setReservations] = useState([]);
@@ -35,18 +37,6 @@ export default function Page() {
   const [currentUserName, setCurrentUserName] = useState("");
 
   const hours = Array.from({ length: 24 }, (_, i) => formatHour(i));
-
-  // Load servers on mount
-  useEffect(() => {
-    loadServers();
-  }, []);
-
-  // Load reservations when server changes
-  useEffect(() => {
-    if (selectedServer) {
-      loadReservations();
-    }
-  }, [selectedServer]);
 
   const loadServers = async () => {
     try {
@@ -111,6 +101,24 @@ export default function Page() {
       console.error("Error loading servers:", error);
     }
   };
+
+  // Load servers on mount
+  useEffect(() => {
+    const fetchServers = async () => {
+      setLoading(true);
+      await loadServers();
+      setLoading(false);
+    };
+
+    fetchServers();
+  }, []);
+
+  // Load reservations when server changes
+  useEffect(() => {
+    if (selectedServer) {
+      loadReservations();
+    }
+  }, [selectedServer]);
 
   const loadReservations = async () => {
     try {
@@ -440,7 +448,7 @@ export default function Page() {
         <CardContent className="flex flex-col sm:flex-row gap-4 items-center">
           <Select value={selectedServer} onValueChange={setSelectedServer}>
             <SelectTrigger className="w-[250px]">
-              <SelectValue placeholder="Select server" />
+              {loading ? <Spinner /> : <SelectValue placeholder="Select server" />}
             </SelectTrigger>
             <SelectContent>
               {serverList.map((sv) => (
@@ -569,9 +577,13 @@ export default function Page() {
         <TabsContent value="calendar">
           <Card>
             <CardHeader>
-              <CardTitle>
+              <CardTitle className="flex items-center gap-2">
                 Weekly Schedule:{" "}
-                {serverList.find((s) => s.id === selectedServer)?.name}
+                {loading ? (
+                  <Spinner/>
+                ) : (
+                  serverList.find((s) => s.id === selectedServer)?.name
+                )}
               </CardTitle>
               <CardDescription>
                 Click and drag to reserve a time block (AM/PM)

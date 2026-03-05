@@ -20,8 +20,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { format } from "date-fns";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function Page() {
+  const [loading, setLoading] = useState(false);
   const [selectedEquipment, setSelectedEquipment] = useState(null);
   const [equipmentList, setEquipmentList] = useState([]);
   const [reservations, setReservations] = useState([]);
@@ -35,18 +37,6 @@ export default function Page() {
   const [currentUserName, setCurrentUserName] = useState("");
 
   const hours = Array.from({ length: 24 }, (_, i) => formatHour(i));
-
-  // Fetch equipment on component mount
-  useEffect(() => {
-    loadEquipment();
-  }, []);
-
-  // Fetch reservations when equipment changes
-  useEffect(() => {
-    if (selectedEquipment) {
-      loadReservations();
-    }
-  }, [selectedEquipment]);
 
   const loadEquipment = async () => {
     try {
@@ -106,6 +96,24 @@ export default function Page() {
       console.error("Error loading equipment:", error);
     }
   };
+
+  // Fetch equipment on component mount
+  useEffect(() => {
+    const fetchEquipment = async () => {
+      setLoading(true);
+      await loadEquipment();
+      setLoading(false);
+    };
+
+    fetchEquipment();
+  }, []);
+
+  // Fetch reservations when equipment changes
+  useEffect(() => {
+    if (selectedEquipment) {
+      loadReservations();
+    }
+  }, [selectedEquipment]);
 
   const loadReservations = async () => {
     try {
@@ -463,7 +471,7 @@ export default function Page() {
           {/* Equipment Selector */}
           <Select value={selectedEquipment} onValueChange={setSelectedEquipment}>
             <SelectTrigger className="w-[250px]">
-              <SelectValue placeholder="Select equipment" />
+              {loading ? <Spinner /> : <SelectValue placeholder="Select server" />}
             </SelectTrigger>
             <SelectContent>
               {equipmentList.map((eq) => (
@@ -588,9 +596,13 @@ export default function Page() {
         <TabsContent value="calendar">
           <Card>
             <CardHeader>
-              <CardTitle>
+              <CardTitle className="flex items-center gap-2">
                 Weekly Schedule:{" "}
-                {equipmentList.find((e) => e.id === selectedEquipment)?.name}
+                {loading ? (
+                  <Spinner/>
+                ) : (
+                  equipmentList.find((e) => e.id === selectedEquipment)?.name
+                )}
               </CardTitle>
               <CardDescription>
                 Click and drag to reserve a time block (AM/PM)
