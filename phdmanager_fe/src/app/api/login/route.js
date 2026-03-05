@@ -34,9 +34,16 @@ export async function POST(request) {
             throw authError;
         }
 
-        // Return success response
+        // Return only safe user-facing data; session tokens are set via httpOnly cookies by the server client
         return NextResponse.json(
-            { data, message: "Login successful" },
+            {
+                user: {
+                    id: data.user.id,
+                    email: data.user.email,
+                    role: data.user.user_metadata?.role,
+                },
+                message: "Login successful"
+            },
             { status: 200 }
         );
     } catch (error) {

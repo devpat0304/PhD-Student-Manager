@@ -1,12 +1,29 @@
 import { createClient } from "@/supabase/serverClient";
+import { createAdminClient } from "@/supabase/serverAdminClient";
 import { NextResponse } from 'next/server';
 
 export async function POST() {
     try {
         const supabase = await createClient();
 
+        // Require authenticated supervisor to run migration
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        const { data: callerProfile } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", user.id)
+            .single();
+        if (!callerProfile || callerProfile.role !== "supervisor") {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
+        const adminClient = createAdminClient();
+
         // Get all users from auth
-        const { data: { users }, error: usersError } = await supabase.auth.admin.listUsers();
+        const { data: { users }, error: usersError } = await adminClient.auth.admin.listUsers();
 
         if (usersError) {
             throw usersError;
@@ -40,7 +57,7 @@ export async function POST() {
             full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'
         }));
 
-        const { error: insertError } = await supabase
+        const { error: insertError } = await adminClient
             .from('profiles')
             .insert(profilesToCreate);
 

@@ -66,23 +66,24 @@ async function addWorkItem(workItem) {
 
         // Check both camelCase and snake_case for assignee name
         const assigneeName = workItem.assigneeName || workItem.assignee_name;
+        const names = assigneeName ? assigneeName.split(",").map(n => n.trim()).filter(Boolean) : [];
 
-        if (assigneeName) {
+        if (names.length === 1) {
+            // Single assignee — resolve to profile ID
             const { data: profile, error: profileError } = await supabase
                 .from("profiles")
                 .select("id")
-                .eq("full_name", assigneeName)
+                .eq("full_name", names[0])
                 .single();
 
             if (profileError) {
-                console.log("Assignee lookup error for name:", assigneeName, profileError);
-                // Don't throw - just use current user as fallback
                 assigneeId = user.id;
             } else {
                 assigneeId = profile.id;
             }
         } else {
-            assigneeId = user.id; // default to current user
+            // Multiple assignees or no name — skip ID resolution
+            assigneeId = user.id;
         }
         const finalAssigneeId = workItem.assigneeId ?? assigneeId;
         console.log("Creating work item with assignee_id:", finalAssigneeId, "for name:", assigneeName);

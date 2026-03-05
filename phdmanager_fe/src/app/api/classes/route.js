@@ -93,6 +93,12 @@ async function addClass(classData) {
 
 export async function POST(request) {
   try {
+    const supabase = await createClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const classData = await request.json();
     const result = await addClass(classData);
     if (result.success) {
@@ -107,6 +113,12 @@ export async function POST(request) {
 
 export async function GET(request) {
   try {
+    const supabase = await createClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const year = searchParams.get("year");
     const semester = searchParams.get("semester");

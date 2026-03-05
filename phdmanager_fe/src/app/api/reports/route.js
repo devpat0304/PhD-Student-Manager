@@ -9,7 +9,11 @@ export async function GET() {
   try {
 
     const supabase = await createClient(); // ⚡ MUST await server client
-    console.log("Fetching reports...");
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const { data, error } = await supabase.from("reports").select("*");
     if (error) throw error;
@@ -24,6 +28,12 @@ export async function GET() {
 export async function POST(request) {
   try {
     const supabase = await createClient(); // ⚡ MUST await server client
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
 
@@ -39,11 +49,10 @@ export async function POST(request) {
 
     if (error) throw error;
 
-    // Upload to storage
-    const userId = "default-user"; // replace with actual user ID if using auth
+    // Upload to storage scoped to the authenticated user's folder
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from("Reports")
-      .upload(`${userId}/${file.name}`, file);
+      .upload(`${user.id}/${file.name}`, file);
 
     if (uploadError) throw uploadError;
 

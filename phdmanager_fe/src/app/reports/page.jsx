@@ -63,9 +63,9 @@ export default function Page() {
         coAuthorIds: r.co_author_ids || [] // Map co-author IDs from database
       }))
 
-      setTotalReports(reports.length);
-      setApprovedReports(reports.filter(r => r.status === 'approved').length);
-      setUnderReviewReports(reports.filter(r => r.status === 'under-review' || r.status === 'submitted').length);
+      setTotalReports(mappedReports.length);
+      setApprovedReports(mappedReports.filter(r => r.status === 'approved').length);
+      setUnderReviewReports(mappedReports.filter(r => r.status === 'under-review' || r.status === 'submitted').length);
       setReports(mappedReports)
     } else {
       console.error('Error fetching reports:', result.error)

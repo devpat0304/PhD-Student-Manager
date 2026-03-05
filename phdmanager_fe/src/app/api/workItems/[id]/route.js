@@ -1,55 +1,32 @@
 import { NextResponse } from 'next/server';
 import { createClient } from "@/supabase/serverClient";
 
-async function deleteWorkItem(id) {
+export async function DELETE(request, { params }) {
     try {
         const supabase = await createClient();
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const { id } = await params;
+        const itemId = parseInt(id);
+
+        // Only allow deletion if user is creator or assignee
         const { data, error } = await supabase
             .from("work_items")
             .delete()
-            .eq("id", id)
+            .eq("id", itemId)
+            .or(`created_by_id.eq.${user.id},assignee_id.eq.${user.id}`)
             .select();
 
         if (error) {
-            return { success: false, error };
-        }
-        return { success: true, data: data?.[0] || null };
-    } catch (error) {
-        return { success: false, error };
-    }
-}
-
-async function updateWorkItem(id, updatedWorkItem) {
-    try {
-        const supabase = await createClient();
-        const { data, error } = await supabase
-            .from("work_items")
-            .update(updatedWorkItem)
-            .eq("id", id)
-            .select()
-            .single();
-
-        if (error) {
-            console.log("Error updating work item:", error);
-            return { success: false, error };
-        }
-
-        return { success: true, data };
-    } catch (error) {
-        console.log("Error updating work item:", error);
-        return { success: false, error };
-    }
-}
-
-export async function DELETE(request, { params }) {
-    try {
-        const { id } = await params;
-        const result = await deleteWorkItem(parseInt(id));
-        if (result.success) {
-            return NextResponse.json(result.data || { message: 'Deleted successfully' }, { status: 200 });
-        } else {
             return NextResponse.json({ error: 'Failed to delete work item' }, { status: 400 });
         }
+        if (!data || data.length === 0) {
+            return NextResponse.json({ error: 'Not found or not authorized' }, { status: 404 });
+        }
+        return NextResponse.json(data[0] || { message: 'Deleted successfully' }, { status: 200 });
     } catch (error) {
         console.error("Delete error:", error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
@@ -58,14 +35,31 @@ export async function DELETE(request, { params }) {
 
 export async function PUT(request, { params }) {
     try {
+        const supabase = await createClient();
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
         const { id } = await params;
+        const itemId = parseInt(id);
         const updatedWorkItem = await request.json();
-        const result = await updateWorkItem(parseInt(id), updatedWorkItem);
-        if (result.success) {
-            return NextResponse.json(result.data, { status: 200 });
-        } else {
+
+        // Only allow update if user is creator or assignee
+        const { data, error } = await supabase
+            .from("work_items")
+            .update(updatedWorkItem)
+            .eq("id", itemId)
+            .or(`created_by_id.eq.${user.id},assignee_id.eq.${user.id}`)
+            .select()
+            .single();
+
+        if (error) {
+            console.log("Error updating work item:", error);
             return NextResponse.json({ error: 'Failed to update work item' }, { status: 400 });
         }
+
+        return NextResponse.json(data, { status: 200 });
     } catch (error) {
         console.error("Update error:", error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

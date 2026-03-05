@@ -5,45 +5,23 @@
 // import { SectionCards } from "@/components/section-cards"
 // import { SiteHeader } from "@/components/site-header"
 import { fetchClasses } from "../api/classes";
-import { getReports, getPapers } from '@/backend/repositories/docRepository';
+import { getReports, getPapers, getExpenses } from '@/backend/repositories/docRepository';
 import { fetchWorkItems } from "../api/work_items";
+import { fetchServerReservations } from "../api/server_reservations";
+import { fetchReservations as fetchEquipmentReservations } from "../api/equipment_reservations";
 import { IconDatabase } from "@tabler/icons-react";
 
 import {
   Card,
-  CardAction,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  SidebarInset,
-  SidebarProvider,
-} from "@/components/ui/sidebar"
 import * as React from "react";
 import { supabase } from "@/supabase/superBaseClient"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import {
-  arrayMove,
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-  sortableKeyboardCoordinates,
-} from "@dnd-kit/sortable";
 
 export default function Page() {
 
@@ -71,6 +49,12 @@ export default function Page() {
   const [inProgressWorkItems, setInProgressWorkItems] = React.useState([]);
   const [workItemCount, setWorkItemCount] = React.useState(0);
   const [navItems, setNavItems] = React.useState([]);
+  const [totalExpenses, setTotalExpenses] = React.useState(0);
+  const [pendingExpenses, setPendingExpenses] = React.useState(0);
+  const [approvedExpenses, setApprovedExpenses] = React.useState(0);
+  const [userId, setUserId] = React.useState(null);
+  const [upcomingServerReservations, setUpcomingServerReservations] = React.useState([]);
+  const [upcomingEquipmentReservations, setUpcomingEquipmentReservations] = React.useState([]);
 
   const loadClasses = async() => {
       try{
@@ -101,9 +85,9 @@ export default function Page() {
         coAuthorIds: r.co_author_ids || [] // Map co-author IDs from database
       })) 
 
-      setTotalReports(reports.length);
-      setApprovedReports(reports.filter(r => r.status === 'approved').length);
-      setUnderReviewReports(reports.filter(r => r.status === 'under-review' || r.status === 'submitted').length);
+      setTotalReports(mappedReports.length);
+      setApprovedReports(mappedReports.filter(r => r.status === 'approved').length);
+      setUnderReviewReports(mappedReports.filter(r => r.status === 'under-review' || r.status === 'submitted').length);
       setReports(mappedReports)
     } else {
       console.error('Error fetching reports:', result.error)
@@ -114,9 +98,9 @@ export default function Page() {
     const { success, data, error } = await getPapers();
     if (success) {
       setPapers(data);
-      setTotalPapers(papers.length);
-      setAcceptedPapers(papers.filter(p => p.status === 'accepted').length);
-      setUnderReviewPapers(papers.filter(p => p.status === 'under-review' || p.status === 'submitted').length);
+      setTotalPapers(data.length);
+      setAcceptedPapers(data.filter(p => p.status === 'accepted').length);
+      setUnderReviewPapers(data.filter(p => p.status === 'under-review' || p.status === 'submitted').length);
     } else {
       console.error("Error loading papers:", error);
     }
@@ -128,191 +112,47 @@ export default function Page() {
     setWorkItemCount(res.filter(r => r.status === 'in-progress').length);
   }
 
-  async function getUserDashboard() {
+  const loadExpenses = async () => {
+    const result = await getExpenses();
+    if (result.success) {
+      const data = result.data;
+      setTotalExpenses(data.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0));
+      setPendingExpenses(data.filter(e => e.status === 'pending' || e.status === 'reviewing').reduce((sum, e) => sum + parseFloat(e.amount || 0), 0));
+      setApprovedExpenses(data.filter(e => e.status === 'approved').reduce((sum, e) => sum + parseFloat(e.amount || 0), 0));
+    }
+  };
+
+  const loadReservations = async (currentUserId) => {
+    const now = new Date();
+    try {
+      const serverData = await fetchServerReservations();
+      const myServer = serverData
+        .filter(r => r.student_id === currentUserId && new Date(r.end_time) > now)
+        .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+      setUpcomingServerReservations(myServer);
+    } catch (e) {
+      console.error("Error fetching server reservations:", e);
+    }
+    try {
+      const equipData = await fetchEquipmentReservations();
+      const myEquip = equipData
+        .filter(r => r.student_id === currentUserId && new Date(r.end_time) > now)
+        .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+      setUpcomingEquipmentReservations(myEquip);
+    } catch (e) {
+      console.error("Error fetching equipment reservations:", e);
+    }
+  };
+
+  async function getUserDashboard(currentUserId) {
     await loadClasses();
     await fetchReports();
     await loadPapers();
     await getWorkItems();
+    await loadExpenses();
+    await loadReservations(currentUserId);
   }
 
-function TaskCard({ task, columnId, index, onEdit, onDelete }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: task.id,
-    data: {
-      type: "task",
-      columnId,
-      index,
-    },
-  });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
-  const priority = priorityStyles[task.priority] ?? priorityStyles.medium;
-  const dueDateLabel = formatDueDate(task.dueDate);
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      {...attributes}
-      {...listeners}
-      className={`border-border/60 hover:border-primary/40 focus-within:border-primary/40 focus-within:shadow-md rounded-lg border bg-card/50 p-4 shadow-sm transition-all duration-200 cursor-grab active:cursor-grabbing select-none ${
-        isDragging ? "border-primary/60 shadow-xl opacity-90 scale-[1.02] rotate-1" : ""
-      }`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1">
-          <p className="text-sm font-medium leading-tight">{task.title}</p>
-        </div>
-        <div className="flex gap-1 items-center" onPointerDown={(e) => e.stopPropagation()}>
-          <Badge variant={priority.variant} className="uppercase tracking-wide">
-            {priority.label}
-          </Badge>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 cursor-pointer"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(task);
-                }}
-              >
-                <Pencil className="h-3 w-3 mr-2" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(task);
-                }}
-                className="text-destructive"
-              >
-                <Trash2 className="h-3 w-3 mr-2" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        {dueDateLabel ? <span>Due {dueDateLabel}</span> : <span>No due date</span>}
-        {(task.assignees?.length > 0 || task.assignee) && (
-          <>
-            <span>•</span>
-            {task.assignees?.length > 0 ? (
-              task.assignees.map((name) => (
-                <Badge key={name} variant="outline" className="text-[11px]">
-                  {name}
-                </Badge>
-              ))
-            ) : task.assignee ? (
-              <Badge variant="outline" className="text-[11px]">
-                {task.assignee}
-              </Badge>
-            ) : null}
-          </>
-        )}
-      </div>
-      {task.tags?.length ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {task.tags.map((tag) => (
-            <Badge key={tag} variant="outline" className="text-[11px]">
-              {tag}
-            </Badge>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
-  const { setNodeRef, isOver } = useDroppable({
-    id: column.id,
-    data: {
-      type: "column",
-      columnId: column.id,
-    },
-  });
-
-  return (
-    <Card className="flex h-full flex-col">
-      <CardHeader className="gap-3">
-        <div className="flex items-center gap-2">
-          <CardTitle className="text-base font-semibold">{column.title}</CardTitle>
-          <Badge variant="secondary" className="rounded-full">
-            {tasks.length}
-          </Badge>
-        </div>
-        <CardDescription>{column.description}</CardDescription>
-        <CardAction>
-          <DialogTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={onAddTask}
-              aria-label={`Add task to ${column.title}`}
-            >
-              <PlusIcon className="size-4" />
-            </Button>
-          </DialogTrigger>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col pb-6">
-        <SortableContext
-          id={column.id}
-          items={tasks.map((task) => task.id)}
-          strategy={verticalListSortingStrategy}
-        >
-          <div
-            ref={setNodeRef}
-            className={`flex flex-1 flex-col gap-3 ${
-              isOver ? "rounded-lg border border-dashed border-primary/50 bg-muted/40" : ""
-            }`}
-          >
-            {tasks.length ? (
-              tasks.map((task, index) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  columnId={column.id}
-                  index={index}
-                  onEdit={onEditTask}
-                  onDelete={onDeleteTask}
-                />
-              ))
-            ) : (
-              <div className="border-border/50 text-muted-foreground mx-1 flex flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-muted/40 py-10 text-sm">
-                <span>No tasks here yet.</span>
-                <span>Use the + button to create one.</span>
-              </div>
-            )}
-          </div>
-        </SortableContext>
-      </CardContent>
-    </Card>
-  );
-}
 
   React.useEffect(() => {
     async function fetchUser() {
@@ -320,6 +160,8 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
       const { data: { user: supabaseUser } } = await supabase.auth.getUser();
 
       if (supabaseUser) {
+        setUserId(supabaseUser.id);
+
         // Fetch user profile from profiles table
         const { data: profile } = await supabase
           .from("profiles")
@@ -353,11 +195,11 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
           });
         }
         setDashboardLoading(false);
+        getUserDashboard(supabaseUser.id);
       }
     }
 
     fetchUser();
-    getUserDashboard();
   }, []);
 
 
@@ -373,37 +215,32 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
         <>
           <h1 className="text-3xl font-bold p-3">Welcome, {user.name}!</h1>
 
-        <div className="p-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <div className="group transition-all duration-300">
-            <Card className="@container/card  shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
+        <div className="p-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 items-stretch">
+          <div className="group transition-all duration-300 h-full">
+            <Card className="h-full @container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
               <CardHeader>
                 <CardDescription>Upcoming Courses</CardDescription>
+                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                  {classes.length} Total Courses
+                </CardTitle>
               </CardHeader>
-                {classes.length > -1 ? (
-                  <CardContent>
-                    <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                      {classes.length} Total Courses
-                    </CardTitle>
-                  
-                  </CardContent>
-                  ) : (<CardContent>No courses found</CardContent>)}
-                  <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                    <div className="text-muted-foreground">
-                      {}
-                    </div>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="cursor-pointer flex justify-center w-1/2"
-                      onClick={() => window.location.href = "/classes"}
-                    >
-                      Manage Courses
-                    </Button>
-                  </CardFooter>
+              <CardFooter className="flex-col items-start gap-1.5 text-sm">
+                <div className="grid grid-rows gap-2 text-muted-foreground">
+                  <div>{semester} {year}</div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="cursor-pointer flex justify-center w-1/2"
+                  onClick={() => window.location.href = "/classes"}
+                >
+                  Manage Courses
+                </Button>
+              </CardFooter>
             </Card>
           </div>
-          <div className="group transition-all duration-300">
-            <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
+          <div className="group transition-all duration-300 h-full">
+            <Card className="h-full @container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
               <CardHeader>
                 <CardDescription>Reports</CardDescription>
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
@@ -426,8 +263,8 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
               </CardFooter>
             </Card>
           </div>
-          <div className="group transition-all duration-300">
-            <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
+          <div className="group transition-all duration-300 h-full">
+            <Card className="h-full @container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
               <CardHeader>
                 <CardDescription>Papers</CardDescription>
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
@@ -439,9 +276,9 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
                   <div>{acceptedPapers} Papers Accepted</div>
                   <div>{underReviewPapers} Papers Under Review</div>
                 </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
+                <Button
+                  variant="outline"
+                  size="sm"
                   className="cursor-pointer flex justify-center w-1/2"
                   onClick={() => window.location.href = "/papers"}
                 >
@@ -450,93 +287,112 @@ function KanbanColumn({ column, tasks, onAddTask, onEditTask, onDeleteTask }) {
               </CardFooter>
             </Card>
           </div>
-          <div className="group transition-all duration-300">
-            <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
-              <CardContent className="flex flex-1 flex-col pb-6">
-                <SortableContext
-                  id="in-progress"
-                  items={inProgressWorkItems.map((wi) => wi.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                <div className="grid gap-4 px-4 pb-6 md:grid-cols-2 xl:grid-cols-4 lg:px-6">
-                  {inProgressWorkItems.map((column) => (
-                    <KanbanColumn
-                      key={column.id}
-                      column={column}
-                      tasks={tasksByColumn[column.id] ?? []}
-                      onAddTask={() => handleAddButtonClick(column.id)}
-                      onEditTask={handleEditTask}
-                      onDeleteTask={handleDeleteTask}
-                    />
-                  ))}
-                </div>
-                </SortableContext>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="group transition-all duration-300">
-            <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
+          <div className="group transition-all duration-300 h-full">
+            <Card className="h-full @container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
               <CardHeader>
-                <CardDescription>Travel & Reimbursements</CardDescription>
-              </CardHeader>
-              <CardFooter className="flex-col items-start gap-1.5 text-sm">
-                <div className="grid grid-rows gap-2 text-muted-foreground">
-                  <div>Text</div>
-                  <div>Text</div>
-                </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="cursor-pointer flex justify-center w-1/2"
-                  onClick={() => globalThis.location.href = "/travelreimb"}
-                >
-                  View Reimbursments
-                </Button>
-              </CardFooter>
-            </Card>
-          </div>
-          <div className="group transition-all duration-300">
-            <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
-              <CardHeader>
-                <CardDescription>Server reservations</CardDescription>
+                <CardDescription>Work Items</CardDescription>
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  Text
+                  {workItemCount} In Progress
                 </CardTitle>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
                 <div className="grid grid-rows gap-2 text-muted-foreground">
-                  <div>No current reservations.</div>
+                  {inProgressWorkItems.slice(0, 3).map((item) => (
+                    <div key={item.id}>{item.title}</div>
+                  ))}
+                  {inProgressWorkItems.length === 0 && <div>No items in progress</div>}
                 </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="cursor-pointer flex justify-center w-1/2"
+                  onClick={() => window.location.href = "/kanban"}
+                >
+                  View Kanban
+                </Button>
+              </CardFooter>
+            </Card>
+          </div>
+          <div className="group transition-all duration-300 h-full">
+            <Card className="h-full @container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
+              <CardHeader>
+                <CardDescription>Travel & Reimbursements</CardDescription>
+                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                  ${totalExpenses.toFixed(2)} Total
+                </CardTitle>
+              </CardHeader>
+              <CardFooter className="flex-col items-start gap-1.5 text-sm">
+                <div className="grid grid-rows gap-2 text-muted-foreground">
+                  <div>${approvedExpenses.toFixed(2)} Approved</div>
+                  <div>${pendingExpenses.toFixed(2)} Pending Review</div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="cursor-pointer flex justify-center w-1/2"
+                  onClick={() => window.location.href = "/travelreimb"}
+                >
+                  View Reimbursements
+                </Button>
+              </CardFooter>
+            </Card>
+          </div>
+          <div className="group transition-all duration-300 h-full">
+            <Card className="h-full @container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
+              <CardHeader>
+                <CardDescription>Server Reservations</CardDescription>
+                <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                  {upcomingServerReservations.length} Upcoming
+                </CardTitle>
+              </CardHeader>
+              <CardFooter className="flex-col items-start gap-1.5 text-sm">
+                <div className="grid grid-rows gap-2 text-muted-foreground">
+                  {upcomingServerReservations.length > 0 ? (
+                    <>
+                      <div>Next: {new Date(upcomingServerReservations[0].start_time).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+                      {upcomingServerReservations[0].purpose && <div>{upcomingServerReservations[0].purpose}</div>}
+                    </>
+                  ) : (
+                    <div>No upcoming reservations</div>
+                  )}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
                   className="cursor-pointer flex justify-center w-1/2"
                   onClick={() => window.location.href = "/server-reservations"}
                 >
-                  Start New Reservation
+                  {upcomingServerReservations.length > 0 ? "View Reservations" : "New Reservation"}
                 </Button>
               </CardFooter>
             </Card>
           </div>
-          <div className="group transition-all duration-300">
-            <Card className="@container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
+          <div className="group transition-all duration-300 h-full">
+            <Card className="h-full @container/card shadow-xl cursor-pointer transform translate-y-2 transition-transform duration-300 group-hover:-translate-y-4">
               <CardHeader>
-                <CardDescription>Equipment reservations</CardDescription>
+                <CardDescription>Equipment Reservations</CardDescription>
                 <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-                  Text
+                  {upcomingEquipmentReservations.length} Upcoming
                 </CardTitle>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5 text-sm">
                 <div className="grid grid-rows gap-2 text-muted-foreground">
-                  <div>Reserved until 5pm CT today</div>
+                  {upcomingEquipmentReservations.length > 0 ? (
+                    <>
+                      <div>Next: {new Date(upcomingEquipmentReservations[0].start_time).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+                      {upcomingEquipmentReservations[0].notes && <div>{upcomingEquipmentReservations[0].notes}</div>}
+                    </>
+                  ) : (
+                    <div>No upcoming reservations</div>
+                  )}
                 </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
+                <Button
+                  variant="outline"
+                  size="sm"
                   className="cursor-pointer flex justify-center w-1/2"
                   onClick={() => window.location.href = "/equipment-reservations"}
                 >
-                  Start New Reservation
+                  {upcomingEquipmentReservations.length > 0 ? "View Reservations" : "New Reservation"}
                 </Button>
               </CardFooter>
             </Card>
