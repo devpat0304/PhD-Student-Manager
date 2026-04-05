@@ -54,13 +54,13 @@ export default function Page() {
             const response = await addClasses(classDB);
             console.log("Class added successfully:", response);
             // remove class from classes state
-            setClasses((prevClasses) => [...prevClasses, response]);
+            setClasses((prevClasses) => [...prevClasses, response.data]);
         }catch(error){
             console.error("Error adding class:", error);
         }
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
         if (!formValues.classCode.trim() || !formValues.courseName.trim()) {
             alert("Please fill in all required fields");
@@ -72,7 +72,8 @@ export default function Page() {
             yearTaken: formValues.yearTaken,
             semester: formValues.semester,
         }
-        submitClass(classDB);
+        await submitClass(classDB);
+        await loadClasses();
         // Reset form
         setFormValues({
             classCode: "",

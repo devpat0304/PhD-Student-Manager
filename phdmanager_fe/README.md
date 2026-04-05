@@ -42,7 +42,7 @@ You can run it in **two ways**:
 3. Start the development server:  
     npm run dev  
 
-4. Open http://localhost:3000 in your browser.  
+4. Open  in your browser.  
 
 ---
 
