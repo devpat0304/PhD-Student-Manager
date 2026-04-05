@@ -41,24 +41,32 @@ export async function POST(request) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
-    // Example: insert metadata into "reports" table
-    const { data, error } = await supabase.from("reports").insert({
-      name: file.name,
-      uploaded_at: new Date().toISOString(),
-    });
-
-    if (error) throw error;
-
     // Upload to storage scoped to the authenticated user's folder
+    const filePath = `${user.id}/${file.name}`;
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from("Reports")
-      .upload(`${user.id}/${file.name}`, file);
+      .upload(filePath, file);
 
-    if (uploadError) throw uploadError;
+    if (uploadError) {
+      //Detect duplicate file
+      if (uploadError.statusCode === "409" || uploadError.message?.includes("exists")) {
+        return NextResponse.json({
+          success: false,
+          code: "DUPLICATE_FILE",
+          error: "File already exists"
+        }, { status: 409 });
+      }
 
-    return NextResponse.json({ success: true, data, uploadData }, { status: 200 });
-  } catch (error) {
+      throw uploadError;
+    }
+
+    return NextResponse.json({
+      success: true,
+      fileName: file.name,  
+      path: filePath
+      }, { status: 200 });
+    }catch (error) {
     console.error("POST /api/reports error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "There was an issue with the upload, please try again later" }, { status: 500 });
   }
 }

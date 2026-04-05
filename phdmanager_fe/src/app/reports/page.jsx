@@ -203,49 +203,14 @@ export default function Page() {
 
   const[files, setFiles]= useState([])
   const onDrop= useCallback(acceptedFiles => {
-      setFiles(prev => [...prev, ...acceptedFiles]);//append new files
+      setFiles(acceptedFiles.slice(0, 1));//accept 1 file at a time
       console.log("Added "+ acceptedFiles.map(f=> f.name).join(", "));
   },[])
   const removeFile=(filename)=> {
       //goes through current array of files and only keeps those that don't have the same name as the one we want to remove
       setFiles(prev=>prev.filter(file=>file.name !==filename)); 
   }
-  const uploadFiles= async(filesToUpload)=>{
-      if(!session){
-          console.log("No session yet")
-          alert("Login first")
-          return
-      }
-      for(const file of filesToUpload){
-          const formData=new FormData()
-          formData.append("file", file)
-
-          const response = await fetch("/api/reports",{
-              method: "POST",
-              headers: {
-                  authorization: `Bearer ${session.access_token}`
-              },
-              body: formData,
-          })
-
-          const data=await response.json()
-          console.log("Upload Response: ", data)
-
-          // Handle different response types
-          if (data.success) {
-            console.log(`Successfully uploaded ${file.name}`)
-          } else if (data.code === "DUPLICATE") {
-            alert(`File "${file.name}" already exists`)
-          } else if (data.error) {
-            alert(`Error uploading ${file.name}: ${data.error}`)
-          }
-      }
-      // Clear files after upload and refresh list
-      setFiles([])
-      if (session?.user?.id) {
-        await fetchUploadedPDFs(session.user.id)
-      }
-  }
+  
   //getting necessary event handlers to apply to containers
   const {getRootProps, getInputProps, isDragActive}= useDropzone({onDrop})
   const [reports, setReports] = useState([]);
@@ -263,9 +228,42 @@ export default function Page() {
   const handleSubmitReport = async (e) => {
     e.preventDefault();
 
+    if (!session) {
+      alert("You must be logged in");
+      return;
+    }
+    if (files.length === 0) {
+      alert("Please upload a file for the report");
+      return;
+    }
+    const file = files[0];
+    //upload file
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch("/api/reports", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${session.access_token}`
+      },
+      body: formData,
+    });
+
+    const uploadResult = await response.json();
+
+    if (!uploadResult.success) {
+      if (uploadResult.code === "DUPLICATE_FILE") {
+        alert("A file with this name already exists. Please rename your file.");
+      } else {
+        alert("Upload failed: " + uploadResult.error);
+      }
+      return;
+    }
+
     // Pass the first author as authorId for backward compatibility
     const reportData = {
       ...newReport,
+      fileName: uploadResult.fileName,
       authorId: newReport.authorIds[0] || '',
       authorIds: newReport.authorIds,
       coAuthorIds: newReport.coAuthorIds || []
@@ -276,6 +274,8 @@ export default function Page() {
     if (result.success) {
       // Refresh reports list from database
       await fetchReports()
+      await fetchUploadedPDFs(session.user.id)
+      setFiles([]); // clear file
       setNewReport({
         title: "",
         type: "",
@@ -325,7 +325,30 @@ export default function Page() {
   // Handler for deleting a report
   const handleDeleteReport = async (reportId) => {
     if (!confirm('Are you sure you want to delete this report?')) return;
+    //get filename before deleting report and delete file from storage
+    const { data, error } = await supabase
+      .from("reports")
+      .select("file_name")
+      .eq("id", reportId)
+      .single();
+    
+    if (error) {
+      console.error("Error fetching file name:", error);
+      alert("Failed to retrieve file info");
+      return;
+    }
+    //delete file from storage bucket
+    if(data?.file_name){
+      try {
+      await deletePDF(data.file_name);
+    } catch (err) {
+      console.error("File deletion failed:", err);
+      alert("Failed to delete file. Aborting.");
+      return;
+    }
 
+    }
+    //delete db row
     const result = await deleteReport(reportId);
     if (result.success) {
       await fetchReports();
@@ -825,13 +848,7 @@ export default function Page() {
           </Card>
           <div className="w-1/2 space-y-4 h-full">
             <div className="flex justify-end">
-              <Button className="cursor-pointer" variant="default" onClick={(e)=>{
-                  e.stopPropagation();
-                  uploadFiles(files);
-                }}
-              >
-                Upload
-              </Button>
+              
             </div>
             <Card {...getRootProps()} className="border-dashed border-2 border-gray-300 p-6 text-center flex items-center justify-center" >
               <input {...getInputProps()}/>
@@ -839,7 +856,7 @@ export default function Page() {
                 <IconCloudUpload size={48} className="mx-auto mb-4 text-gray-400"/>
                   {isDragActive ? (
                   <p>Drop the files here</p> ) :
-                  (<p>Drop your files here, or click <i className='font-bold'>Upload</i> to select files</p>
+                  (<p>Drop your files here, or click to select a file</p>
 
                   )}
                   <div className="mt-4 space-y-2">

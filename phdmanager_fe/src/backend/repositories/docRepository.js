@@ -226,6 +226,7 @@ export async function addReport(report) {
 
 // Delete report from database
 export async function deleteReport(reportId) {
+    
     try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
@@ -243,8 +244,8 @@ export async function deleteReport(reportId) {
         }
 
         // Check if any row was actually deleted (RLS may block without error)
-        if (!data || data.length === 0) {
-            return { success: false, error: { message: "Report not found or you don't have permission to delete it" } };
+        if (data.length === 0) {
+            return { success: false, error: { message: "Report not found" } };
         }
 
         return { success: true, error: null };
@@ -341,7 +342,8 @@ export async function addPaper(paper)
                 status: paper.status,
                 submissiondate: paper.submissiondate,
                 title: paper.title,
-                created_by: user.id
+                created_by: user.id,
+                file_name: paper.file_name
             }])
             .select();
 

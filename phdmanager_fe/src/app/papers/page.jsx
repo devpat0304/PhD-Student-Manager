@@ -34,10 +34,18 @@ export default function Page() {
   const [pdfUrl, setPdfUrl] = useState(null);
   const [viewingPDF, setViewingPDF] = useState(null);
   const [editingPaper, setEditingPaper] = useState(null);
-  const [totalPapers, setTotalPapers] = useState(0);
-  const [acceptedPapers, setAcceptedPapers] = useState(0);
-  const [underReviewPapers, setUnderReviewPapers] = useState(0);
+  // const [totalPapers, setTotalPapers] = useState(0);
+  // const [acceptedPapers, setAcceptedPapers] = useState(0);
+  // const [underReviewPapers, setUnderReviewPapers] = useState(0);
+  const totalPapers = papers.length;
 
+  const acceptedPapers = papers.filter(
+    p => p.status === "accepted"
+  ).length;
+
+  const underReviewPapers = papers.filter(
+    p => p.status === "under-review" || p.status === "submitted"
+  ).length;
   const [newPaper, setNewPaper] = useState({
     title: "",
     conference: "",
@@ -52,13 +60,11 @@ export default function Page() {
     setLoading(true);
     const { success, data, error } = await getPapers();
     if (success) {
-      setPapers(data);
-      setTotalPapers(papers.length);
-      setAcceptedPapers(papers.filter(p => p.status === 'accepted').length);
-      setUnderReviewPapers(papers.filter(p => p.status === 'under-review' || p.status === 'submitted').length);
+      setPapers(data || []);
     } else {
       console.error("Error loading papers:", error);
     }
+
     setLoading(false);
   };
 
@@ -102,45 +108,14 @@ export default function Page() {
 
 
   const onDrop = useCallback((acceptedFiles) => {
-    setFiles(prev => [...prev, ...acceptedFiles]);
+    setFiles(acceptedFiles.slice(0, 1));
   }, []);
 
   const removeFile = (filename) => {
     setFiles(prev => prev.filter(file => file.name !== filename));
   };
 
-  const uploadFiles = async (filesToUpload) => {
-    if (!session) {
-      alert("Please login first");
-      return;
-    }
-
-    for (const file of filesToUpload) {
-      const filePath = `${session.user.id}/${file.name}`;
-      const { error } = await supabase.storage
-        .from("Papers")
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: false
-        });
-
-      if (error) {
-        if (error.message?.includes("already exists")) {
-          alert(`File "${file.name}" already exists`);
-        } else {
-          alert(`Error uploading ${file.name}: ${error.message}`);
-        }
-      } else {
-        console.log(`Successfully uploaded ${file.name}`);
-      }
-    }
-
-    setFiles([]);
-    if (session?.user?.id) {
-      await fetchUploadedPDFs(session.user.id);
-    }
-  };
-
+  
   const viewPDF = async (fileName) => {
     if (!session) return;
 
@@ -206,29 +181,61 @@ export default function Page() {
     URL.revokeObjectURL(url);
   };
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop });
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop,maxFiles: 1 });
 
   const handleSubmitPaper = async (e) => {
     e.preventDefault();
+
+    if (!session) {
+      alert("Please login first");
+      return;
+    }
+
+    if (files.length === 0) {
+      alert("Please upload a PDF");
+      return;
+    }
+
+    const file = files[0];
+    const filePath = `${session.user.id}/${file.name}`;
+    //Upload file first
+    const { error: uploadError } = await supabase.storage
+      .from("Papers")
+      .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false
+    });
+    if (uploadError) {
+      if (uploadError.message?.includes("already exists")) {
+        alert(`File "${file.name}" already exists`);
+      } else {
+        alert(`Upload failed: ${uploadError.message}`);
+      }
+      return;
+    }
     const paper = {
       ...newPaper,
-      submissiondate: new Date().toISOString()
+      submissiondate: new Date().toISOString(),
+      file_name: file.name
     };
     const { success, error } = await addPaper(paper);
     if (!success) {
       alert(error?.message || "Failed to add paper");
-    } else {
-      await loadPapers();
-      setNewPaper({
-        title: "",
-        conference: "",
-        submissiondate: "",
-        deadline: "",
-        status: "",
-        authors: "",
-        abstract: ""
-      });
-    }
+      return;
+    } 
+    //cleanup
+    setFiles([]);
+    setNewPaper({
+      title: "",
+      conference: "",
+      submissiondate: "",
+      deadline: "",
+      status: "",
+      authors: "",
+      abstract: ""
+    });
+    await loadPapers();
+    await fetchUploadedPDFs(session.user.id)
   };
 
   const getStatusBadge = (status) => {
@@ -253,9 +260,23 @@ export default function Page() {
   const handleDeletePaper = async (paperId) => {
     if (!confirm('Are you sure you want to delete this paper?')) return;
 
+    // 1. Get filename
+    const { data } = await supabase
+      .from("papers")
+      .select("file_name")
+      .eq("id", paperId)
+      .single();
+
+    // 2. Delete file from storage
+    if (data?.file_name && session) {
+      const filePath = `${session.user.id}/${data.file_name}`;
+      await supabase.storage.from("Papers").remove([filePath]);
+    }
+    //3. Delete DB row
     const result = await deletePaper(paperId);
     if (result.success) {
       await loadPapers();
+      await fetchUploadedPDFs(session.user.id);
     } else {
       alert('Failed to delete paper: ' + (result.error?.message || 'Unknown error'));
     }
@@ -293,7 +314,7 @@ export default function Page() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        { loading && (!totalPapers || !approvedPapers || !underReviewPapers) ? (
+        { loading && (!totalPapers || !acceptedPapers || !underReviewPapers) ? (
           <>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -620,16 +641,7 @@ export default function Page() {
 
           <div className="w-1/2 space-y-4 h-full">
             <div className="flex justify-end">
-              <Button
-                variant="default"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  uploadFiles(files);
-                }}
-                disabled={files.length === 0}
-              >
-                Upload PDFs
-              </Button>
+              
             </div>
             <Card {...getRootProps()} className="border-dashed border-2 border-gray-300 p-6 text-center flex items-center justify-center cursor-pointer hover:border-gray-400 transition-colors">
               <input {...getInputProps()} />

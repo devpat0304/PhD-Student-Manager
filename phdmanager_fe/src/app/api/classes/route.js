@@ -37,30 +37,56 @@ async function getAllClasses(year, semester) {
 }
 
 
-async function addClass(classData) {
+async function addClass(classData,supabase,user) {
   try {
-    const supabase = await createClient();
-
-    
+    //const supabase = await createClient();
+    ///const { data: { user } } = await supabase.auth.getUser();
+    //get profile role
+    const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
     const normalizedCode = classData.classCode.trim().toUpperCase();
+    
+    let classRow;
+    let classError;
+    if(profile.role==="supervisor"){
+      // Insert class if it doesn't exist; otherwise reuse it
+      const result = await supabase
+        .from("classes")
+        .upsert(
+          {
+            class_code: normalizedCode,
+            course_name: classData.courseName,
+          },
+          { onConflict: "class_code" }
+        )
+        .select("id, class_code, course_name")
+        .single();
 
-    // Insert class if it doesn't exist; otherwise reuse it
-    const { data: classRow, error: classError } = await supabase
-      .from("classes")
-      .upsert(
-        {
-          class_code: normalizedCode,
-          course_name: classData.courseName,
-        },
-        { onConflict: "class_code" }
-      )
-      .select("id, class_code, course_name")
-      .single();
-
-    if (classError) {
-      console.log("Error creating class:", classError);
-      return { success: false, error: classError };
+        classRow = result.data;
+        classError = result.error;
+        if (classError) {
+          console.log("Error creating class:", classError);
+          return { success: false, error: classError };
+        }
     }
+    else{
+      const result = await supabase
+      .from("classes")
+      .select("id, class_code, course_name")
+      .eq("class_code", normalizedCode)
+      .single();
+      
+      classRow = result.data;
+      classError = result.error;
+      if (classError) {
+        console.log("Error creating class:", classError);
+        return { success: false, error: classError };
+      }
+    }
+    
 
     // Link the class to the student in student_classes
     const { data: studentClassRow, error: linkError } = await supabase
@@ -70,9 +96,11 @@ async function addClass(classData) {
           classes_id: classRow.id,
           year_taken: classData.yearTaken,
           semester: classData.semester,
+          student_id: user.id
         },
       ])
       .select(`
+        id,
         year_taken,
         semester,
         classes:classes_id ( id, class_code, course_name )
@@ -100,7 +128,7 @@ export async function POST(request) {
     }
 
     const classData = await request.json();
-    const result = await addClass(classData);
+    const result = await addClass(classData,supabase,user);
     if (result.success) {
       return NextResponse.json(result.data , {status : 201});
     } else {
