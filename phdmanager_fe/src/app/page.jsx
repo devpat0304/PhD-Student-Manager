@@ -122,11 +122,11 @@ export default function Home() {
                   Create Account
                 </Button>
               </Link>
-              <Link href="/dashboard" className="w-full">
+              {/* <Link href="/dashboard" className="w-full">
                 <Button variant="ghost" className="w-full cursor-pointer" size="sm">
                   View Demo Dashboard
                 </Button>
-              </Link>
+              </Link> */}
             </div>
           </div>
         </div>
