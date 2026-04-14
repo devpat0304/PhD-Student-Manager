@@ -325,13 +325,13 @@ const { data, error: signupError } = await supabase.auth.signUp({
                 Log in
               </Link>
             </div>
-            <div className="mt-2 text-center text-sm">
+            {/* <div className="mt-2 text-center text-sm">
               <Link href="/dashboard" className="w-full">
                 <Button variant="ghost" className="w-full cursor-pointer" size="sm">
                   View Demo Dashboard
                 </Button>
               </Link>
-            </div>
+            </div> */}
           </form>
         </CardContent>
       </Card>
