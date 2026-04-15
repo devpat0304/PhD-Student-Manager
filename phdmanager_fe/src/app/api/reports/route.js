@@ -1,7 +1,7 @@
 // /api/reports/route.js
 import { createClient } from "@/supabase/serverClient";
 import { NextResponse } from "next/server";
-
+import { getReports } from "@/backend/reports";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -15,7 +15,7 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { data, error } = await supabase.from("reports").select("*");
+    const { data, error } = await getReports(supabase,user.id);
     if (error) throw error;
 
     return NextResponse.json(data, { status: 200 });

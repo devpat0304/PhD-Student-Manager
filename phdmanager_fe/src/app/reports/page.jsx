@@ -45,10 +45,17 @@ export default function Page() {
   }
 
   const fetchReports = async () => {
-    const result = await getReports()
-    if (result.success) {
+    
+    try {
+      const res = await fetch('/api/reports');
+
+      if (!res.ok) {
+        throw new Error('Failed to fetch reports');
+      }
+
+      const data = await res.json();
       // Map database fields to component fields
-      const mappedReports = result.data.map(r => ({
+      const mappedReports = data.map(r => ({
         id: r.id,
         title: r.title,
         type: r.report_type,
@@ -61,14 +68,16 @@ export default function Page() {
         authorId: r.author_id,
         authorName: r.authorName || r.profiles?.full_name || 'Unknown',
         coAuthorIds: r.co_author_ids || [] // Map co-author IDs from database
-      }))
+      }));
 
       setTotalReports(mappedReports.length);
       setApprovedReports(mappedReports.filter(r => r.status === 'approved').length);
       setUnderReviewReports(mappedReports.filter(r => r.status === 'under-review' || r.status === 'submitted').length);
-      setReports(mappedReports)
-    } else {
-      console.error('Error fetching reports:', result.error)
+      setReports(mappedReports);
+    }
+    catch (error)
+    {
+      console.error('Error fetching reports:', error);
     }
   }
 
