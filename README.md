@@ -49,18 +49,21 @@ The PhD Student Manager platform is designed to support a university research la
 ## 🧰 Technologies & Tools Used
 
 ### 💻 Languages and Frameworks
+
 - JavaScript
 - Next.js
 - React
 - Node.js
 
 ### 🗃️ Backend and Database
+
 - Supabase
 - PostgreSQL
 - Supabase Authentication
 - Row-Level Security policies
 
 ### 🎨 Frontend and UI
+
 - React Components
 - CSS
 - Next.js App Router
@@ -68,12 +71,14 @@ The PhD Student Manager platform is designed to support a university research la
 - Reusable UI components
 
 ### ⚙️ DevOps and Deployment
+
 - Docker
 - Docker Compose
 - Vercel
 - GitHub Actions
 
 ### 🧠 Methodologies
+
 - Agile Scrum
 - Sprint Planning
 - Sprint Reviews
@@ -192,7 +197,9 @@ PhD-Student-Manager/
             ├── serverClient.js
             ├── superBaseClient.js
             └── migrations/
+```
 
+---
 
 ## 📁 Documentation Archive
 
@@ -268,8 +275,7 @@ The main application code is located inside the `phdmanager_fe/` folder.
 
 For detailed front-end setup instructions, reference:
 
-```text
-phdmanager_fe/README.md
+`phdmanager_fe/README.md`
 
 or open:
 
@@ -476,6 +482,6 @@ Special thanks to the project sponsor, course staff, and team members who contri
 
 ## 👨‍💻 Author Note
 
-This repository is a personalized portfolio and documentation version of the PhD Student Manager project, maintained by **Dev Patel**.
+This repository is a personalized portfolio and documentation version of the PhD Student Manager project, maintained by **Dev Patel** (me).
 
 The original project was developed collaboratively by **Team GoalGetters**, a six-person senior design team at **The University of Texas at Arlington**.
