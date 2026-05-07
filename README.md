@@ -104,6 +104,7 @@ PhD-Student-Manager/
 ├── Gate Review Presentation.pdf
 ├── Project Charter.pdf
 ├── System Requirements Specifications.pdf
+├── Presentation Poster.pdf
 │
 ├── .github/
 │   └── workflows/
@@ -219,8 +220,11 @@ This repository also includes major project documents created throughout **Senio
 - **Detailed Design Specifications**  
   Provides deeper implementation-level details, including modules, components, database interactions, and system behavior.
 
+- **Presentation Poster**  
+  Printed presentation material used to showcase the final project outcomes, system implementation, and core features during the university's Demo Day and Innovation Day exhibitions.
+
 - **Gate Review Presentation**  
-  Final project presentation material used to summarize progress, implementation, testing, and project outcomes.
+  Mid-semester project presentation material used to summarize progress, implementation, testing, and project outcomes.
 
 ---
 
